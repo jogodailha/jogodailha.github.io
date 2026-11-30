@@ -1,8 +1,6 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-
-
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<!-- SEO e redes sociais (feitos pelo Diogo direto no GitHub em 18/11/2026) -->
 <title>Pavões na Ilha - Jogo 3D Online Grátis no Navegador | Jogo da Ilha</title>
 
 
@@ -88,10 +86,7 @@
   }
 }
 </script>
-  
-  
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
 <style>
 /* layout: jogo 3D em tela cheia; ficha do personagem no canto superior esquerdo, missão no direito, minimapa embaixo a direita, dialogo estilo RPG na base */
 :root{--navy:#0d2247;--navy-2:#17346e;--gold:#f3cf7a;--paper:#f7f4ea;--ink:#0b1730;--alert:#e0452b;--good:#3fc46a;--display:"Cinzel",Georgia,serif;--body:"Montserrat",system-ui,sans-serif;color-scheme:dark}
@@ -145,16 +140,12 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #cbtn::after{content:" \25B8"}
 #cbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}#cbtn:hover{filter:brightness(1.08)}
 @media (max-width:560px){#meter{left:16px;transform:none;bottom:16px;width:38vw}#tl{left:8px;top:8px;width:47vw;gap:6px}#tl .panel{padding:7px 10px}#char .nm{font-size:15px}#lvl{font-size:10px;white-space:nowrap}#questp{right:8px;top:8px;max-width:44vw;padding:7px 10px}#qname{font-size:9px;letter-spacing:.06em}#qgoal{font-size:12px;margin-top:2px}#onl{padding:6px 10px;font-size:10px}}
-</style></head>
-  
-  <body>
-
-    <header style="position: absolute; left: -9999px; top: -9999px;" aria-hidden="false">
+</style></head><body>
+<header style="position: absolute; left: -9999px; top: -9999px;" aria-hidden="false">
   <h1>Pavões na Ilha - Jogo 3D da Ilha</h1>
   <p>Jogo online em 3D de simulação e aventura na Ilha das Cobras. Conclua missões, patrulhe a base, interaja com personagens e suba no placar de líderes.</p>
 </header>
 
-    
 <canvas id="c"></canvas>
 <div id="tl"><div class="panel" id="char"><div class="nm">Cabo Velho <span id="lvl">Nível 1</span></div><div class="row"><span>XP</span><div class="bar"><i id="xpf"></i></div></div><div class="row"><span>Fôlego</span><div class="bar"><i id="stf"></i></div><b id="stn" style="font-size:13px;letter-spacing:.04em;min-width:62px;text-align:right;font-variant-numeric:tabular-nums">100</b></div><div class="row"><span>Pontos</span><b id="pts" style="font-size:13px;letter-spacing:.04em">0</b></div><div id="buffs"></div></div>
 <div class="panel" id="onl"><i></i><span><b id="onln">1</b> <span id="onlt">jogando agora</span></span></div></div>
@@ -694,14 +685,18 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setPixelRati
 camera.fov = 58; camera.near = 0.2;
 // minimap
 const mm = $('map'), MW = 230, MH = 100, mk = MW / 570, mx = x => (x + 300) * mk, mz = z => (z + 130) * mk; mm.width = MW * 2; mm.height = MH * 2;
-const mbase = document.createElement('canvas'); mbase.width = MW * 2; mbase.height = MH * 2;
-{ const g = mbase.getContext('2d'); g.scale(2, 2); g.beginPath(); outPts.forEach((p, i) => i ? g.lineTo(mx(p.x), mz(p.z)) : g.moveTo(mx(p.x), mz(p.z))); g.closePath(); g.fillStyle = '#c9c0ad'; g.fill(); g.strokeStyle = '#f3cf7a'; g.lineWidth = 1.2; g.stroke();
+const MBR = 8, MZOOM = 2.2;   // resolução do desenho base do mapa e zoom do minimapa (segue o Cabo)
+const MBX = 14, MBZ = 20;   // margem: a ilha ampliada passa um pouco do quadro antigo do minimapa
+const mbase = document.createElement('canvas'); mbase.width = (MW + 2 * MBX) * MBR; mbase.height = (MH + 2 * MBZ) * MBR;
+{ const g = mbase.getContext('2d'); g.scale(MBR, MBR); g.translate(MBX, MBZ); g.beginPath(); outPts.forEach((p, i) => i ? g.lineTo(mx(p.x), mz(p.z)) : g.moveTo(mx(p.x), mz(p.z))); g.closePath(); g.fillStyle = '#c9c0ad'; g.fill(); g.strokeStyle = '#f3cf7a'; g.lineWidth = 1.2; g.stroke();
   g.fillStyle = 'rgba(60,130,60,.55)'; for (const [x, z, s] of trees) { g.beginPath(); g.arc(mx(x), mz(z), s * mk * 0.9, 0, 7); g.fill(); }
   g.fillStyle = '#3a3d44'; g.beginPath(); g.roundRect(mx(LAWN.x0 - 11), mz(LAWN.z0 - 11), (LAWN.x1 - LAWN.x0 + 22) * mk, (LAWN.z1 - LAWN.z0 + 22) * mk, 12); g.fill(); g.fillStyle = '#4f9a3a'; g.beginPath(); g.roundRect(mx(LAWN.x0), mz(LAWN.z0), (LAWN.x1 - LAWN.x0) * mk, (LAWN.z1 - LAWN.z0) * mk, 8); g.fill();
   g.fillStyle = '#35b6d8'; g.fillRect(mx(POOL.x0), mz(POOL.z0), (POOL.x1 - POOL.x0) * mk, (POOL.z1 - POOL.z0) * mk);
   const box = (b, c) => { g.save(); g.translate(mx(b[0]), mz(b[1])); g.rotate(b[5]); g.fillStyle = c; g.fillRect(-b[2] * mk / 2, -b[3] * mk / 2, b[2] * mk, b[3] * mk); g.restore(); };
   HOUSES.forEach(h => box(h, '#c4602c')); MODERN.forEach(h => box(h, '#dfe3e6')); box([MAIN.cx, MAIN.cz, MAIN.w, MAIN.d, 0, 0], '#1f4e9c'); }
-function drawMap(T) { const g = mm.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, mm.width, mm.height); g.drawImage(mbase, 0, 0); g.scale(2, 2);
+function drawMap(T) { const P = cabo.position; drawMapOn(mm.getContext('2d'), mm.width, mm.height, 2 * MZOOM, P.x, P.z, T); }
+// desenha o mapa (fundo + marcações) em qualquer tela: s = pixels por unidade do minimapa, centrado no ponto (cx, cz) do mundo
+function drawMapOn(g, W, H, s, cx, cz, T) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#123a5c'; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-mx(cx), -mz(cz)); g.drawImage(mbase, -MBX, -MBZ, MW + 2 * MBX, MH + 2 * MBZ);
   const P = cabo.position; g.fillStyle = '#f0b429'; g.beginPath(); g.arc(mx(sgt.position.x), mz(sgt.position.z), 2.4, 0, 7); g.fill();
   if (phase < 4) for (const p of peacocks) { const d = Math.hypot(p.position.x - P.x, p.position.z - P.z), perto = d < (focus > 0 ? 80 : 38), sinal = d < 110;   // sinal: mesmo alcance da barra 'Sinal de pavão'
     if (perto || (sinal && Math.sin(T * 8) > -0.2)) { g.fillStyle = '#2fe36a'; g.strokeStyle = perto ? '#063' : '#fff'; g.lineWidth = 1; g.beginPath(); g.arc(mx(p.position.x), mz(p.position.z), (perto ? 2.6 : 3.2) + Math.sin(T * 6) * 0.7, 0, 7); g.fill(); g.stroke(); } }
@@ -710,6 +705,7 @@ function drawMap(T) { const g = mm.getContext('2d'); g.setTransform(1, 0, 0, 1, 
   g.fillStyle = '#59b7f0'; g.strokeStyle = '#0d2247'; g.beginPath(); g.arc(mx(ofc.position.x), mz(ofc.position.z), 2.6, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2e7d32'; g.fillRect(mx(trac.position.x) - 2.5, mz(trac.position.z) - 1.5, 5, 3);
   g.save(); g.translate(mx(P.x), mz(P.z)); g.rotate(-cabo.rotation.y); g.fillStyle = '#fff'; g.strokeStyle = '#0d2247'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 6); g.lineTo(-4, -4); g.lineTo(0, -1.5); g.lineTo(4, -4); g.closePath(); g.fill(); g.stroke(); g.restore(); }
 
+window.__mapa2d = { drawMapOn, mx, mz, MW, MH };
 // ================= EXTRAS: pool water, officer, birds, tractor =================
 { // pool: animated water, coping, ladders, starting blocks
   const w = POOL.x1 - POOL.x0, d = POOL.z1 - POOL.z0, cx = (POOL.x0 + POOL.x1) / 2, cz = (POOL.z0 + POOL.z1) / 2;
@@ -1067,9 +1063,17 @@ const PRES = { n: 1, on: false, viva: 60000, id: 'p' + Date.now().toString(36) +
 function presDraw() { const e = $('onl'); if (!e) return; if (!PRES.on) { e.classList.remove('on'); return; }
   $('onln').textContent = PRES.n; $('onlt').textContent = PRES.n === 1 ? 'jogando agora' : 'jogando agora'; e.classList.add('on'); }
 async function presIniciar() { const fb = await FB; if (!fb || !fb.doc || !fb.onSnapshot) return;
-  const ref = fb.doc(fb.db, 'online', PRES.id), bater = () => fb.setDoc(ref, { t: fb.serverTimestamp() }).catch(() => {});
-  await bater(); setInterval(bater, 25000);
+  // presença leva também o apelido do chat (se houver); se o servidor ainda não aceitar o apelido, segue só com a hora
+  const apelido = () => { try { return (localStorage.getItem('pavoes_apelido') || '').slice(0, 16); } catch (e) { return ''; } };
+  const ref = fb.doc(fb.db, 'online', PRES.id), bater = () => { const n = apelido(), dados = { t: fb.serverTimestamp() }; if (n && PRES.comNome !== false) dados.n = n;
+    return fb.setDoc(ref, dados).catch(() => { if (dados.n) { PRES.comNome = false; return fb.setDoc(ref, { t: fb.serverTimestamp() }).catch(() => {}); } }); };
+  await bater(); setInterval(bater, 25000); let primeira = true;
   fb.onSnapshot(fb.collection(fb.db, 'online'), snap => { const agora = Date.now(), velhos = []; let n = 0;
+    // aviso na tela quando chega um jogador novo (com o apelido, se ele tiver)
+    if (!primeira && snap.docChanges) snap.docChanges().forEach(ch => { if (ch.type !== 'added' || ch.doc.id === PRES.id) return; const v = ch.doc.data() || {}, ms = v.t && v.t.toMillis ? v.t.toMillis() : agora;
+      if (agora - ms > PRES.viva) return; const nome = typeof v.n === 'string' ? v.n.replace(/[<>]/g, '').trim().slice(0, 16) : '';
+      if (window.__aviso) window.__aviso(nome ? `👋 ${nome} entrou na ilha` : '👋 Um novo jogador entrou na ilha', 'entrou'); });
+    primeira = false;
     snap.forEach(d => { const t = (d.data() || {}).t, ms = t && t.toMillis ? t.toMillis() : 0, dt = agora - ms;
       if (ms && dt < PRES.viva) n++; else if (ms && dt > 6e5 && d.id !== PRES.id) velhos.push(d.ref); });
     PRES.n = Math.max(1, n); PRES.on = true; presDraw();
@@ -3674,6 +3678,126 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       if (olhar !== null) { let da = olhar - sg.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); sg.rotation.y += da * Math.min(1, dt * 6); }
       sg.position.y = Y0; animHuman(sg, v, dt); });
     window.__sgtRancho = sg; }
+  // ================================================================ BOTÕES NA TELA: MAPA DA ILHA (missões feitas em verde, a fazer em amarelo) e CHAT ONLINE
+  { const st = document.createElement('style'); st.textContent = `
+      #hudBts{position:fixed;right:16px;bottom:calc(min(230px,42vw) / 2.3 + 38px);display:flex;gap:8px;z-index:3}
+      #hudBts button{position:relative;width:46px;height:46px;border-radius:50%;border:2px solid rgba(243,207,122,.8);background:rgba(13,34,71,.88);color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.35);padding:0}
+      #hudBts button.on{background:#f3cf7a;color:#0b1730}
+      #hudBts .bd{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#e53935;color:#fff;font:900 12px/20px Arial;display:none;padding:0 5px;box-sizing:border-box}
+      body.tiro-fps #hudBts,body.enl-alinha #hudBts{display:none}
+      #mapaIlha{position:fixed;inset:0;z-index:40;display:none;background:#06101f;align-items:center;justify-content:center;flex-direction:column}
+      #mapaIlha canvas{max-width:100vw;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px);width:auto;height:auto;display:block}
+      #mapaIlha .fx{position:absolute;top:12px;right:12px;font:900 16px var(--body);background:#f3cf7a;color:#0b1730;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+      #mapaIlha .rod{color:#cfe3ff;font:700 14px var(--body);margin-top:8px;text-align:center;padding:0 12px}
+      #mapaIlha canvas{touch-action:none;cursor:grab}
+      #mapaIlha .zm{position:absolute;right:12px;bottom:60px;display:flex;flex-direction:column;gap:8px}
+      #mapaIlha .zm button{width:52px;height:52px;border-radius:12px;border:2px solid #f3cf7a;background:rgba(13,34,71,.95);color:#fff;font:900 26px Arial;cursor:pointer}
+      #avisos{position:fixed;left:16px;top:196px;z-index:3;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:min(420px,60vw)}
+      #avisos div{background:rgba(13,34,71,.88);border-left:4px solid #f3cf7a;color:#fff;font:700 14px var(--body);padding:7px 12px;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35);opacity:0;transform:translateX(-12px);transition:opacity .3s,transform .3s;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+      #avisos div.on{opacity:1;transform:none}#avisos div.entrou{border-left-color:#59db8f}#avisos b{color:#f3cf7a}
+      @media (max-width:560px){#avisos{top:150px;left:8px;max-width:62vw}#avisos div{font-size:12px;padding:5px 9px}}
+      #chatIlha{position:fixed;left:16px;bottom:16px;width:min(420px,calc(100vw - 32px));height:min(330px,52vh);z-index:4;display:none;flex-direction:column;background:rgba(8,20,40,.9);border:2px solid rgba(243,207,122,.6);border-radius:12px;font-family:var(--body);color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+      #chatIlha .cab{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.12);font-weight:900;color:#f3cf7a;font-size:15px}
+      #chatIlha .cab button{background:none;border:0;color:#cfe3ff;font-size:20px;cursor:pointer;padding:0 4px}
+      #chatIlha .lst{flex:1;overflow-y:auto;padding:8px 12px;font-size:14px;line-height:1.35}
+      #chatIlha .lst div{margin:3px 0;word-wrap:break-word}#chatIlha .lst b{margin-right:4px}#chatIlha .lst .eu b{color:#22c3ff}
+      #chatIlha .av{color:#9fb3c8;font-size:13px;text-align:center;margin-top:30px}
+      #chatIlha form{display:flex;gap:6px;padding:8px;border-top:1px solid rgba(255,255,255,.12)}
+      #chatIlha input{flex:1;min-width:0;font:600 15px var(--body);border:0;border-radius:8px;padding:9px 10px;background:#fff;color:#111}
+      #chatIlha form button{font:900 14px var(--body);border:0;border-radius:8px;padding:0 14px;background:#2e9e5b;color:#fff;cursor:pointer}
+      #chatIlha .dica{font-size:11px;color:#9fb3c8;padding:0 10px 6px}
+      @media (max-width:560px){#chatIlha{left:8px;right:8px;width:auto;bottom:8px;height:46vh}}`;
+    document.head.appendChild(st);
+    const bts = document.createElement('div'); bts.id = 'hudBts'; bts.innerHTML = '<button type="button" class="bChat" title="Chat da ilha" aria-label="Abrir o chat">💬<span class="bd"></span></button><button type="button" class="bMapa" title="Mapa da ilha" aria-label="Abrir o mapa">🗺️</button>';
+    document.body.appendChild(bts);
+    bts.addEventListener('pointerdown', e => e.stopPropagation());
+
+    // ---------------- MAPA GRANDE: o mesmo mapa do canto da tela (mesmas marcações, ao vivo), a ilha inteira, com um marcador por missão
+    const MISS = [[5, 'Honras de Portaló', -48, 100], [6, 'Incêndio na Ilha', -268, 10], [9, 'Enlace da Antena', 222, -64], [7, 'Apagão na Ilha', -98, -100], [8, 'Instrução de Tiro', -190, -108],
+      [0, 'Pavões à solta', -118, 20], [1, 'Faxina na ilha', 178, 80], [2, 'Reforma da pista', 62, -28], [3, 'Goleiro da pelada', 104, 24], [4, 'Ronda do Almirante', -82, 44]];
+    const MW2 = 1600, MH2 = 780, mapa = document.createElement('div'); mapa.id = 'mapaIlha';
+    mapa.innerHTML = '<canvas width="1600" height="780"></canvas><div class="rod">Verde: missão já cumprida · Amarelo: missão ainda não feita · Seta branca: você · Arraste para mover</div><button class="fx" type="button">✕ Fechar</button><div class="zm"><button type="button" data-z="1" title="Aproximar">+</button><button type="button" data-z="-1" title="Afastar">−</button><button type="button" data-z="0" title="Ver a ilha inteira" style="font-size:20px">⤢</button></div>';
+    document.body.appendChild(mapa); const mc = mapa.querySelector('canvas'), mg = mc.getContext('2d');
+    let estadoAntes = null, laco = 0;
+    const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const VZ = { z: 1, cx: -4, cz: -17 }, S0 = Math.min(MW2 / 252, (MH2 - 20) / 136);   // zoom e centro do mapa grande
+    function desenhaMapa() { const M2 = window.__mapa2d; if (!M2) return; const { drawMapOn, mx: fx, mz: fz } = M2, CX = VZ.cx, CZ = VZ.cz, S = S0 * VZ.z, T = performance.now() / 1000, g = mg, F = 'Arial, sans-serif';
+      drawMapOn(g, MW2, MH2, S, CX, CZ, T); g.setTransform(1, 0, 0, 1, 0, 0);
+      const tela = (x, z) => [MW2 / 2 + (fx(x) - fx(CX)) * S, MH2 / 2 + (fz(z) - fz(CZ)) * S];
+      let feitas = 0, est = 0; const lista = MISS.map(([n, t, x, z], i) => { const r = REC[n] || {}, s2 = r.s || 0; if (s2 > 0) { feitas++; est += s2; } return { n, t, num: i + 1, p: tela(x, z), s: s2, agora: n === phase && !(s2 > 0) }; });
+      lista.sort((a, b) => a.p[1] - b.p[1]).forEach(m => { const [x, y] = m.p, ok = m.s > 0, r = 18, cor = ok ? '#2e9e5b' : '#f2b51c';
+        if (!ok) { g.beginPath(); g.arc(x, y - r * 1.6, r * (1.5 + .15 * Math.sin(T * 4)), 0, 7); g.strokeStyle = m.agora ? 'rgba(34,195,255,.85)' : 'rgba(242,181,28,.55)'; g.lineWidth = 4; g.stroke(); }
+        g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.beginPath(); g.arc(x, y - r * 1.6, r, Math.PI * .82, Math.PI * .18); g.lineTo(x, y); g.closePath(); g.fillStyle = cor; g.fill(); g.restore(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 18px ${F}`; g.fillText(ok ? '✔' : '!', x, y - r * 1.6 + 1);
+        g.font = `800 16px ${F}`; const tx = `${m.num}. ${m.t}`, tw = g.measureText(tx).width + 18; rr(g, x - tw / 2, y + 8, tw, 28, 7); g.fillStyle = 'rgba(10,24,48,.9)'; g.fill(); g.lineWidth = 2; g.strokeStyle = ok ? '#59db8f' : '#f2c230'; g.stroke(); g.fillStyle = '#fff'; g.fillText(tx, x, y + 23);
+        if (ok) { g.font = `900 17px ${F}`; g.fillStyle = '#ffd23f'; g.fillText('★'.repeat(m.s) + '☆'.repeat(3 - m.s), x, y + 48); }
+        if (m.agora) { g.font = `800 13px ${F}`; g.fillStyle = '#22c3ff'; g.fillText('MISSÃO ATUAL', x, y + 48); } });
+      rr(g, 16, 14, 520, 84, 12); g.fillStyle = 'rgba(13,34,71,.93)'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#f3cf7a'; g.stroke(); g.textAlign = 'left'; g.fillStyle = '#f3cf7a'; g.font = '900 30px Georgia, serif'; g.fillText('MAPA DA ILHA', 34, 50);
+      g.fillStyle = '#fff'; g.font = `800 18px ${F}`; g.fillText(`${feitas} de ${MISS.length} missões cumpridas  ·  ★ ${est} de ${MISS.length * 3}`, 34, 82); }
+    function laçoMapa() { if (mapa.style.display !== 'flex') { laco = 0; return; } desenhaMapa(); laco = setTimeout(laçoMapa, 120); }
+    function abreMapa() { VZ.z = 1; VZ.cx = -4; VZ.cz = -17; mapa.style.display = 'flex'; bts.querySelector('.bMapa').classList.add('on'); if (state === 'play') { estadoAntes = state; state = 'pause'; } laçoMapa(); }
+    function fechaMapa() { mapa.style.display = 'none'; bts.querySelector('.bMapa').classList.remove('on'); if (estadoAntes) { state = estadoAntes; estadoAntes = null; } }
+    bts.querySelector('.bMapa').onclick = () => mapa.style.display === 'flex' ? fechaMapa() : abreMapa();
+    mapa.querySelector('.fx').onclick = fechaMapa; addEventListener('keydown', e => { if (e.code === 'Escape' && mapa.style.display === 'flex') fechaMapa(); });
+    { const mkU = () => { const M2 = window.__mapa2d; return M2 ? M2.mx(1) - M2.mx(0) : .4; }, lim = () => { VZ.z = Math.max(1, Math.min(6, VZ.z)); VZ.cx = Math.max(-300, Math.min(290, VZ.cx)); VZ.cz = Math.max(-175, Math.min(140, VZ.cz)); };
+      const zoom = (f, px, py) => { const S1 = S0 * VZ.z; if (px !== undefined) { const wx = VZ.cx + (px - MW2 / 2) / S1 / mkU(), wz = VZ.cz + (py - MH2 / 2) / S1 / mkU(); VZ.z *= f; lim(); const S2 = S0 * VZ.z; VZ.cx = wx - (px - MW2 / 2) / S2 / mkU(); VZ.cz = wz - (py - MH2 / 2) / S2 / mkU(); } else VZ.z *= f; lim(); desenhaMapa(); };
+      mapa.querySelectorAll('.zm button').forEach(b => b.onclick = () => { const d = +b.dataset.z; if (!d) { VZ.z = 1; VZ.cx = -4; VZ.cz = -17; desenhaMapa(); } else zoom(d > 0 ? 1.5 : 1 / 1.5); });
+      const pos = e => { const r = mc.getBoundingClientRect(); return [(e.clientX - r.left) * MW2 / r.width, (e.clientY - r.top) * MH2 / r.height]; };
+      mc.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = pos(e); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, x, y); }, { passive: false });
+      const dedos = new Map(); let pinça = 0;
+      mc.addEventListener('pointerdown', e => { try { mc.setPointerCapture(e.pointerId); } catch (e2) {} dedos.set(e.pointerId, pos(e)); if (dedos.size === 2) { const [a, b] = [...dedos.values()]; pinça = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+      mc.addEventListener('pointermove', e => { if (!dedos.has(e.pointerId)) return; const ant = dedos.get(e.pointerId), p = pos(e); dedos.set(e.pointerId, p);
+        if (dedos.size === 2) { const [a, b] = [...dedos.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinça) zoom(d / pinça, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pinça = d; return; }
+        const S1 = S0 * VZ.z; VZ.cx -= (p[0] - ant[0]) / S1 / mkU(); VZ.cz -= (p[1] - ant[1]) / S1 / mkU(); lim(); desenhaMapa(); });
+      const solta = e => { dedos.delete(e.pointerId); if (dedos.size < 2) pinça = 0; }; mc.addEventListener('pointerup', solta); mc.addEventListener('pointercancel', solta); }
+
+    // ---------------- AVISOS RÁPIDOS sobre a tela (jogador que entrou, mensagem nova do chat): somem sozinhos e não bloqueiam o jogo
+    const AV = document.createElement('div'); AV.id = 'avisos'; document.body.appendChild(AV);
+    window.__aviso = (html, tipo = '') => { const d = document.createElement('div'); if (tipo) d.className = tipo; d.innerHTML = html; AV.appendChild(d); while (AV.children.length > 3) AV.firstChild.remove();
+      requestAnimationFrame(() => d.classList.add('on')); setTimeout(() => { d.classList.remove('on'); setTimeout(() => d.remove(), 350); }, 7000); };
+
+    // ---------------- CHAT ONLINE (Firebase): só as últimas 30 mensagens; até 120 letras; 1 mensagem a cada 3 s; apelido salvo no aparelho
+    const ch = document.createElement('div'); ch.id = 'chatIlha';
+    ch.innerHTML = '<div class="cab"><span>💬 CHAT DA ILHA</span><button type="button" title="Esconder o chat">✕</button></div><div class="lst"><div class="av">Carregando…</div></div><form autocomplete="off"><input maxlength="120" placeholder="Digite sua mensagem…"><button type="submit">Enviar</button></form><div class="dica"></div>';
+    document.body.appendChild(ch); const LST = ch.querySelector('.lst'), INP = ch.querySelector('input'), DICA = ch.querySelector('.dica'), BD = bts.querySelector('.bd'), FORM = ch.querySelector('form');
+    ['keydown', 'keyup', 'keypress'].forEach(ev => ch.addEventListener(ev, e => e.stopPropagation()));   // digitar no chat não mexe o Cabo
+    ch.addEventListener('pointerdown', e => e.stopPropagation());
+    const KEY = 'pavoes_apelido'; let apelido = ''; try { apelido = localStorage.getItem(KEY) || ''; } catch (e) {}
+    let msgs = [], vistos = 0, aberto = false, ultimo = 0, assinado = false, erroChat = '';
+    const CORES = ['#f2c230', '#ff7eb6', '#59db8f', '#c4a7ff', '#ffa94d', '#7ec8ff', '#ff8a80', '#b2ff59'];
+    const corDe = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) | 0; return CORES[Math.abs(h) % CORES.length]; };
+    function modoApelido() { INP.placeholder = 'Escolha um apelido (até 16 letras)'; INP.maxLength = 16; FORM.querySelector('button').textContent = 'OK'; DICA.textContent = 'Seu apelido aparece para todos no chat.'; }
+    function modoMsg() { INP.placeholder = 'Digite sua mensagem…'; INP.maxLength = 120; FORM.querySelector('button').textContent = 'Enviar'; DICA.innerHTML = `Você é <b>${esc(apelido)}</b> · <a href="#" class="troca" style="color:#f3cf7a">trocar apelido</a> · ficam só as últimas 30 mensagens`;
+      DICA.querySelector('.troca').onclick = e => { e.preventDefault(); apelido = ''; try { localStorage.removeItem(KEY); } catch (e2) {} modoApelido(); INP.value = ''; INP.focus(); }; }
+    function pinta() { if (erroChat) { LST.innerHTML = `<div class="av">${erroChat}</div>`; return; }
+      if (!msgs.length) { LST.innerHTML = '<div class="av">Ninguém escreveu ainda. Diga um oi! 👋</div>'; return; }
+      const fim = LST.scrollHeight - LST.scrollTop - LST.clientHeight < 40;
+      LST.innerHTML = msgs.map(m => `<div class="${m.n === apelido ? 'eu' : ''}"><b style="color:${corDe(m.n)}">${esc(m.n)}:</b>${esc(m.m)}</div>`).join('');
+      if (fim || aberto) LST.scrollTop = 1e6; }
+    function badge() { const n = aberto ? 0 : Math.max(0, msgs.length ? msgs.filter(m => m.ts > vistos && m.n !== apelido).length : 0); BD.textContent = n > 9 ? '9+' : n; BD.style.display = n ? 'block' : 'none'; }
+    async function assinar() { if (assinado) return; assinado = true; const fb = await FB; if (!fb || !fb.onSnapshot) { erroChat = 'Chat indisponível agora.'; pinta(); return; }
+      const q = fb.query(fb.collection(fb.db, 'chat'), fb.orderBy('t', 'desc'), fb.limit(30));
+      let primeira = true; const vistosIds = new Set();
+      fb.onSnapshot(q, snap => { erroChat = ''; msgs = snap.docs.map(d => { const v = d.data(); return { id: d.id, n: String(v.n || '?').slice(0, 16), m: String(v.m || '').slice(0, 120), ts: v.t ? v.t.toMillis() : Date.now() }; }).reverse();
+        for (const m of msgs) { if (!vistosIds.has(m.id) && !primeira && !aberto && m.n !== apelido) window.__aviso(`💬 <b>${esc(m.n)}:</b> ${esc(m.m)}`); vistosIds.add(m.id); }
+        primeira = false; pinta(); badge(); },
+        () => { erroChat = 'O chat ainda não está liberado no servidor.'; pinta(); }); }
+    async function limpaVelhas() { try { const fb = await FB; const s = await fb.getDocs(fb.query(fb.collection(fb.db, 'chat'), fb.orderBy('t', 'desc'), fb.limit(80))); s.docs.slice(30).forEach(d => fb.deleteDoc(d.ref).catch(() => {})); } catch (e) {} }
+    async function enviar(txt) { const fb = await FB; if (!fb) return;
+      try { await fb.addDoc(fb.collection(fb.db, 'chat'), { n: apelido, m: txt, t: fb.serverTimestamp() }); limpaVelhas(); } catch (e) { DICA.textContent = 'Não consegui enviar. Tente de novo.'; } }
+    FORM.addEventListener('submit', e => { e.preventDefault(); const v = INP.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim(); if (!v) return;
+      if (!apelido) { apelido = v.slice(0, 16); try { localStorage.setItem(KEY, apelido); } catch (e2) {} INP.value = ''; modoMsg(); pinta(); return; }
+      const ag = Date.now(); if (ag - ultimo < 3000) { DICA.textContent = 'Espere 3 segundos entre uma mensagem e outra.'; return; }
+      ultimo = ag; INP.value = ''; enviar(v.slice(0, 120)); });
+    function abreChat() { aberto = true; ch.style.display = 'flex'; bts.querySelector('.bChat').classList.add('on'); apelido ? modoMsg() : modoApelido(); assinar(); vistos = Date.now(); badge(); pinta(); LST.scrollTop = 1e6; }
+    function fechaChat() { aberto = false; ch.style.display = 'none'; bts.querySelector('.bChat').classList.remove('on'); vistos = Date.now(); badge(); INP.blur(); }
+    bts.querySelector('.bChat').onclick = () => aberto ? fechaChat() : abreChat();
+    ch.querySelector('.cab button').onclick = fechaChat;
+    setTimeout(assinar, 4000);   // começa a ouvir o chat logo depois de abrir o jogo (para mostrar o aviso de mensagem nova)
+    // o apelido do chat já vem preenchido no campo do ranking no fim do jogo
+    new MutationObserver(() => { const p = document.getElementById('pname'); if (p && !p.value && apelido) p.value = apelido; }).observe(document.body, { childList: true, subtree: true });
+    window.__chat = { abreChat, fechaChat, abreMapa, fechaMapa, get msgs() { return msgs; } };
+  }
   // ---------------- junta as peças paradas de cada construção em poucos blocos (menos chamadas de desenho, mesmo visual)
   function fundir(root) { root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), mapa = new Map();
     root.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material) || !o.geometry.attributes.uv) return;
