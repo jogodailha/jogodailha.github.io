@@ -4006,12 +4006,21 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       flash.visible = flashT > 0 && !!A; luz.intensity = flash.visible ? 3 : 0; if (flash.visible) { flash.position.copy(RT.boca); luz.position.copy(RT.boca); flash.scale.setScalar(G.arma === 'metralhadora' ? 1.4 : 1); }
       btT.style.display = G.arma && ok ? 'block' : 'none'; bG.style.display = ok || G.arma ? '' : 'none'; if (!ok && menu.style.display === 'flex') fechaMenu(); };
     // ---- personagens na mira levantam as mãos (pose aplicada logo antes dos bonecos receberem os braços)
-    const medo = new Map(), FALAS = ['Não atira!', 'Calma, Cabo!', 'Eu me rendo!', 'Opa, opa!', 'Tira isso daqui!', 'É só brincadeira, né?'];
+    const medo = new Map();
+    // frases de quem levanta as mãos: engraçadas quando a arma só aponta, de pânico logo depois de um tiro (sem repetir até esgotar a lista)
+    const RISO = ['Calma, Cabo!', 'Eu me rendo!', 'É só brincadeira, né?', 'Opa, opa, opa!', 'Tira isso daqui!', 'Eu só vim pegar o rancho!', 'Juro que devolvo a caneta!',
+      'Não fui eu que comi o último pão!', 'Eu pago o café a semana toda!', 'Pode ficar com minha folga!', 'Tô de serviço, não vale!', 'Essa arma tá travada, né, Cabo?',
+      'Vou contar pro Mestre da Ilha!', 'Minha mãe tá esperando eu voltar!', 'Isso aí tem licença?', 'Eu nem sou dessa ilha!', 'Pede com educação que eu dou!',
+      'Faço sua faxina por um mês!', 'Abaixa isso que o Almirante tá vendo!', 'Quem te deu essa arma, Cabo?', 'Eu sou só o estagiário!', 'Tá bom, eu limpo o banheiro!'],
+      PANICO = ['Não atira!', 'Socorro! Ele tá armado!', 'Pelo amor de Deus, Cabo!', 'Eu tenho família!', 'Mamãe!!!', 'Me deixa viver!', 'Alguém chama o Capelão!',
+      'Eu nem fui promovido ainda!', 'Isso não tava no plano de serviço!', 'Ai meu coração!', 'Para, para, PARA!', 'Fogo amigo! Fogo amigo!',
+      'Chama a enfermaria!', 'Eu me rendo, eu me rendo!', 'Tô sem colete!', 'Larga isso, homem!', 'Ninguém me paga pra isso!', 'Valei-me, Nossa Senhora!'];
+    const sacola = {}, sorteia = (nome, lista) => { if (!sacola[nome] || !sacola[nome].length) { sacola[nome] = lista.slice().sort(() => Math.random() - .5); } return sacola[nome].pop(); };
     window.__preApply = dt => { const ag = performance.now() / 1000;
       if (G.arma && pode() && G.pesoArma > .5) { const P = cabo.position, f = cabo.rotation.y, fx = Math.sin(f), fz = Math.cos(f), alc = G.mira > 0 ? 16 : 11, cone = G.mira > 0 ? .34 : .26;
         for (const h of HUMANS) { if (h === cabo || !h.visible || !h.parent || !h.userData.shL) continue; const p = h.getWorldPosition(v1), dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > alc || d < .3) continue;
           const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))); if (ang > cone + .6 / d) continue; const m2 = medo.get(h) || { ate: 0, fala: 0 }; m2.ate = ag + 2.2;
-          if (ag > m2.fala) { m2.fala = ag + 9; talk(h, FALAS[Math.random() * FALAS.length | 0], 2.2); } medo.set(h, m2); } }
+          const tiro = G.mira > 0; if (ag > m2.fala || (tiro && !m2.panico)) { m2.fala = ag + 7; m2.panico = tiro; talk(h, tiro ? sorteia('p', PANICO) : sorteia('r', RISO), 2.4); } medo.set(h, m2); } }
       for (const [h, m2] of medo) { if (ag > m2.ate + .4) { medo.delete(h); continue; } const u = h.userData, k = Math.min(1, (m2.ate + .4 - ag) / .4);
         const a1 = 1.9 * k, a2 = (Math.PI - 1.9) * k; u.shL.rotation.z = u.shL.base - a1; u.shR.rotation.z = u.shR.base + a1; u.elL.rotation.z = -a2; u.elR.rotation.z = a2; u.shL.rotation.x = u.shR.rotation.x = -.25 * k; } };
     window.__gestos = { G, MOV, ARMAS, gesto, atira, AJP, get diag() { return { state, lock: H.lock, phase, cam: !!window.__camHook }; }, arvores: () => trees.concat(palmsOK) }; }
