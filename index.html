@@ -556,7 +556,7 @@ const loadTex = n => TEXC[n] || (TEXC[n] = (() => { const t = texL.load(MDIR + '
 const KIND = { cabo: ['p3', 'p3_body_cabo', 'p3_head_cabo'], ten: ['p3'], ten2: ['p5', 'p5_body_ten', 'p5_head_gold'], cap: ['p5', 'p5_body_cap', 'p5_head_cap'], ten2: ['b7'], adm: ['p3', null, 'p3_head_white_gold'],
   s0: ['p5'], s1: ['p3', 'p3_body_sgt', 'p3_head_stache_black'], s2: ['p5', 'p5_body_sub', 'p5_head_stache_black'], s3: ['p3', 'p3_body_sgt', 'p3_head_black'], s4: ['p5', null, 'p5_head_grey_black'],
   mar0: ['marinheiro'], mar1: ['marinheiro', null, 'mar_head_b'], al0: ['aluno'], al1: ['aluno', null, 'aluno_head_brown'], al2: ['aluno', null, 'aluno_head_black'], al3: ['aluno', null, 'aluno_head_bald'],
-  ala0: ['aluna'], ala1: ['aluna', null, 'aluna_head_brown'], ala2: ['aluna', null, 'aluna_head_black'], ty0: ['sp2', 'sp2_body_yellow'], ty1: ['sp2', 'sp2_body_yellow', 'sp2_head_dark'], tb0: ['sp2', 'sp2_body_blue'], tb1: ['sp2', 'sp2_body_blue', 'sp2_head_dark'], ref: ['sp2', 'sp2_body_ref', 'sp2_head_ref'] };
+  sgt: ['sgt_guarda_realista'], ala0: ['aluna'], ala1: ['aluna', null, 'aluna_head_brown'], ala2: ['aluna', null, 'aluna_head_black'], ty0: ['sp2', 'sp2_body_yellow'], ty1: ['sp2', 'sp2_body_yellow', 'sp2_head_dark'], tb0: ['sp2', 'sp2_body_blue'], tb1: ['sp2', 'sp2_body_blue', 'sp2_head_dark'], ref: ['sp2', 'sp2_body_ref', 'sp2_head_ref'] };
 const HK = { s: 0, m: 0, a: 0, y: 0, b: 0 };
 function kindOf(o) { if (o.k) return o.k; if (o.boards === true) return 'adm'; if (o.gut) return 'ten2'; if (o.boards) return 's' + (HK.s++ % 4); if (o.collar) return 'mar' + (HK.m++ % 2);
   if (o.uniform === 0xf2c230) return 'ty' + (HK.y++ % 2); if (o.uniform === 0x2a62c9) return 'tb' + (HK.b++ % 2); if (o.uniform === 0x16161a) return 'ref'; return ['al0', 'ala0', 'al1', 'al2', 'ala1', 'al3', 'ala2'][HK.a++ % 7]; }
@@ -567,12 +567,9 @@ function human(o) {
   u.hips = mk(0, 0.95, 0); u.spine = mk(0, 0.99, 0); u.head = mk(0, 1.71, 0.01); u.shL = mk(-0.21, 1.43, 0, -0.09); u.shR = mk(0.21, 1.43, 0, 0.09); u.elL = mk(-0.23, 1.15, 0); u.elR = mk(0.23, 1.15, 0); u.thL = mk(-0.09, 0.92, 0); u.thR = mk(0.09, 0.92, 0); u.knL = mk(-0.09, 0.5, 0); u.knR = mk(0.09, 0.5, 0);
   const K = KIND[u.kind] || KIND.al0;
   loadModel(K[0]).then(gl => { const m = skClone(gl.scene); g.add(m);
-    if (u.kind === 'ten2') m.traverse(q => { if (!q.isSkinnedMesh) return; const ge = q.geometry = q.geometry.clone(), pa = ge.attributes.position, na = ge.attributes.normal, v = new THREE.Vector3(), n2 = new THREE.Vector3();
-      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); n2.set(na.getX(i), 0, na.getZ(i)); const hl = n2.length(); if (hl < 0.05) continue; n2.multiplyScalar(1 / hl);
-        const w = Math.exp(-Math.pow((v.y - 1.06) / 0.17, 2)) * 0.085 + Math.exp(-Math.pow((v.y - 1.3) / 0.2, 2)) * 0.04;
-        if (w < 0.002 || Math.hypot(v.x, v.z) > 0.33) continue; pa.setXYZ(i, v.x + n2.x * w, v.y - w * 0.25, v.z + n2.z * w); }
-      pa.needsUpdate = true; ge.computeVertexNormals(); });
+    if (u.kind === 'ten2' && window.__ajustaTen2) window.__ajustaTen2(m);   // barriga, uniforme branco com dragonas e sapatos (ampliacao.js)
     m.traverse(q => { if (!q.isMesh) return; q.castShadow = true; q.frustumCulled = false; const nm = q.material.name, tx = /_body$/.test(nm) ? K[1] : /_head$/.test(nm) ? K[2] : null; if (tx) { const key = nm + '|' + tx; if (!MATC[key]) { MATC[key] = q.material.clone(); MATC[key].map = loadTex(tx); } q.material = MATC[key]; } });
+    if (u.kind === 'sgt') { const sm = m.getObjectByName('submetralhadora'); if (sm) sm.visible = false; } /* a arma vem do menu de gestos, igual ao Cabo */
     const B = s => m.getObjectByName(bname(s)); u.B = { pel: B('Pelvis'), sp: B('Spine1'), hd: B('Head'), shL: B('R UpperArm'), elL: B('R Forearm'), haL: B('R Hand'), shR: B('L UpperArm'), elR: B('L Forearm'), haR: B('L Hand'), thL: B('R Thigh'), knL: B('R Calf'), ftL: B('R Foot'), thR: B('L Thigh'), knR: B('L Calf'), ftR: B('L Foot') };
     g.updateMatrixWorld(true); const gi = new THREE.Matrix4().copy(g.matrixWorld).invert(), inG = b => new THREE.Matrix4().multiplyMatrices(gi, b.matrixWorld), pos = b => new THREE.Vector3().setFromMatrixPosition(inG(b));
     const put = (c, bone, M4) => { const loc = new THREE.Matrix4().copy(inG(bone)).invert().multiply(M4); loc.decompose(c.node.position, c.node.quaternion, c.node.scale); bone.add(c.node); };
@@ -627,7 +624,8 @@ function seeThrough(m) { if (!m || !m.isMeshStandardMaterial || m.userData.st) r
 
 const $ = id => document.getElementById(id);
 const SPAWN = [20, 62];
-const cabo = human({ k: 'cabo' }); cabo.position.set(SPAWN[0], Y0, SPAWN[1]); cabo.rotation.y = Math.PI; scene.add(cabo);
+const TESTE_SGT = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && new URLSearchParams(location.search).get('teste') === 'sargento'; // teste local: Sargento da Guarda no lugar do Cabo
+const cabo = human({ k: TESTE_SGT ? 'sgt' : 'cabo' }); cabo.position.set(SPAWN[0], Y0, SPAWN[1]); cabo.rotation.y = Math.PI; scene.add(cabo);
 const sgt = human({ cap: 'peak', boards: 'dark', white: true, skin: 0x8d5a3c, belly: 0.06 }); sgt.position.set(24, Y0, 68); sgt.rotation.y = Math.PI * 1.1; scene.add(sgt);
 const adm = human({ cap: 'peak', boards: true, medals: true, long: true, skin: 0xd6a988, hair: 0xb9b9b9, belly: 0.1 }); adm.scale.setScalar(2); adm.visible = false; scene.add(adm);
 const cone = new THREE.Mesh(new THREE.CircleGeometry(42, 24, Math.PI / 2 - 0.87, 1.74).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.2, depthWrite: false })); cone.position.y = 0.13; cone.scale.setScalar(0.5); adm.add(cone);
@@ -738,19 +736,25 @@ window.__mapa2d = { drawMapOn, mx, mz, MW, MH };
 // ---- officer who tells jokes ----
 const ofc = human({ cap: 'peak', boards: 'dark', white: true, long: true, gut: true, skin: 0xc99872, hair: 0x3a2a1c }); ofc.position.set(-60, Y0, 36); scene.add(ofc);
 const JOKES = ['Sabe qual é o peixe que caiu do décimo andar? O a-tum!', 'O que o mar disse para a praia? Nada. Só deu uma onda.', 'Por que o navio foi ao psicólogo? Porque estava se sentindo à deriva.', 'O que a âncora faz quando está cansada? Vai fundo no descanso.', 'Qual é o prato preferido do marinheiro? Qualquer um, desde que venha a bordo.', 'Por que o pavão nunca perde nada? Porque está sempre de olho.', 'O que o pato disse para a pata? Vem quá!', 'Sabe por que o mar não seca? Porque ninguém passa a toalha.', 'Qual é o cúmulo da paciência na Marinha? Esperar o navio de papel secar.', 'Por que a bússola terminou o namoro? Porque perdeu o norte.', 'O que um peixe falou para o outro? Nada.', 'Por que o barco é bom aluno? Porque nunca perde o rumo da prosa.'];
+const RISOS = ['Hahaha! Essa foi boa, né, Cabo?', 'Kkkkk! Ri, Cabo, é ordem!', 'Hahaha! Essa eu contei pro Almirante!', 'Hehehe! Espera que tenho mais uma!', 'Kkkk! Não riu? Vai pro serviço!', 'Hahaha! Essa é das antigas!', 'Kkkkk! Minha barriga até dói!'];
 const O = { mode: 'wander', tx: -60, tz: 36, wait: 0, cool: 6, t: 0, sp: 0, j: Math.floor(Math.random() * 12), stuck: 0, who: null }; const bub = $('bubble');
 function bubble(txt, secs, who) { bub.textContent = txt; O.bt = secs; O.who = who || ofc; }
 function updOfficer(dt, P) {
   const a = ofc.position, dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz); let sp = 0, tx = O.tx, tz = O.tz; O.cool -= dt;
   if (O.mode === 'wander') { if (O.cool <= 0 && d < 15 && los(a.x, a.z, P.x, P.z)) { O.mode = 'chase'; O.t = 0; bubble('Ei, Cabo Velho! Espera aí, tenho uma ótima!', 2.5); beep(520, 0.08, 'triangle', 0.08); }
     else if (O.wait > 0) O.wait -= dt; else if (Math.hypot(tx - a.x, tz - a.z) < 1) { O.wait = 1 + Math.random() * 3; for (let k = 0; k < 20; k++) { const x = -220 + Math.random() * 455, z = -88 + Math.random() * 176; if (!blocked(x, z, 1.5) && los(a.x, a.z, x, z) && Math.hypot(x - a.x, z - a.z) > 15) { O.tx = x; O.tz = z; break; } } } else sp = 1.7; }
-  if (O.mode === 'chase') { O.t += dt; tx = P.x; tz = P.z; sp = 6.3; if (d < 2.3) { O.mode = 'joke'; O.t = 0; bubble(JOKES[O.j++ % JOKES.length], 6.5); beep(392, 0.1, 'triangle', 0.08); setTimeout(() => beep(330, 0.2, 'triangle', 0.08), 110); } else if (O.t > 14 || d > 70) { O.mode = 'wander'; O.cool = 12; bubble('Depois eu conto...', 2); } }
-  else if (O.mode === 'joke') { O.t += dt; tx = P.x; tz = P.z; if (O.t > 6.5) { O.mode = 'wander'; O.cool = 28; O.tx = a.x; O.tz = a.z; O.wait = 0; } }
+  if (O.mode === 'chase') { O.t += dt; tx = P.x; tz = P.z; sp = 6.3; if (d < 2.3) { O.mode = 'joke'; O.t = 0; O.riu = 0; bubble(JOKES[O.j++ % JOKES.length], 6.5); beep(392, 0.1, 'triangle', 0.08); setTimeout(() => beep(330, 0.2, 'triangle', 0.08), 110); } else if (O.t > 14 || d > 70) { O.mode = 'wander'; O.cool = 12; bubble('Depois eu conto...', 2); } }
+  else if (O.mode === 'joke') { O.t += dt; tx = P.x; tz = P.z; if (O.t > 6.3 && !O.riu) { O.riu = 1; bubble(RISOS[Math.random() * RISOS.length | 0], 2.6); beep(660, .06, 'triangle', .06); setTimeout(() => beep(740, .06, 'triangle', .06), 120); setTimeout(() => beep(820, .08, 'triangle', .06), 240); } if (O.t > 8.8) { O.mode = 'wander'; O.cool = 28; O.tx = a.x; O.tz = a.z; O.wait = 0; } }
   let v = 0; if (sp) { let ex = tx - a.x, ez = tz - a.z; const el = Math.hypot(ex, ez) || 1; ex /= el; ez /= el; if (O.sideT > 0) { O.sideT -= dt;[ex, ez] = [-ez * O.side, ex * O.side]; } const bx = a.x, bz = a.z; tryMove(ofc, ex * sp * dt, ez * sp * dt, 0.6); const m = Math.hypot(a.x - bx, a.z - bz); v = m / dt;
     if (m < sp * dt * 0.35) { O.stuck += dt; if (O.stuck > 0.3) { O.stuck = 0; if (O.mode === 'wander') { O.tx = a.x; O.tz = a.z; } else { O.side = Math.random() < 0.5 ? 1 : -1; O.sideT = 0.8; } } } else O.stuck = 0; }
   if (O.mode !== 'wander' || sp) { let da = Math.atan2(tx - a.x, tz - a.z) - ofc.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); ofc.rotation.y += da * Math.min(1, dt * 6); }
   O.sp += (v - O.sp) * Math.min(1, dt * 8); animHuman(ofc, O.sp, dt);
-  if (O.mode === 'joke') { const u = ofc.userData; u.shR.rotation.x = -1.2 + Math.sin(O.t * 9) * 0.25; u.elR.rotation.x = -1.1; u.spine.rotation.x = Math.sin(O.t * 7) * 0.05; }
+  // gestos do tenente: acena chamando o Cabo, conta a piada mexendo a mão, aponta para o Cabo e cai na gargalhada segurando a barriga
+  const GS = window.__gestos, md = ofc.userData.model, u = ofc.userData, BR = ['R_UpperArm', 'R_Forearm', 'R_Hand'];
+  if (O.mode === 'chase' && O.t < 1.8 && GS && md) GS.braco(md, 'Wave', O.t + .3, Math.min(O.t / .25, (1.8 - O.t) / .3), BR);
+  if (O.mode === 'joke') { if (O.t < 5) { u.shR.rotation.x = -1.2 + Math.sin(O.t * 9) * 0.25; u.elR.rotation.x = -1.1; u.spine.rotation.x = Math.sin(O.t * 7) * 0.05; }
+    else if (O.t < 6.3) { if (GS && md) GS.braco(md, 'Idle_Gun_Pointing', .5, Math.min((O.t - 5) / .25, (6.3 - O.t) / .25), BR); }
+    else { const k = Math.min(1, (O.t - 6.3) / .3, (8.8 - O.t) / .3), r = Math.sin(O.t * 26); u.spine.rotation.x = (-.14 + r * .05) * k; u.head.rotation.x = (-.3 + r * .06) * k; u.shL.rotation.x = u.shR.rotation.x = -.5 * k; u.elL.rotation.x = u.elR.rotation.x = -1.35 * k; u.shL.rotation.z = -0.09 + .3 * k; u.shR.rotation.z = 0.09 - .3 * k; } }
 }
 function placeBubble() { if (!(O.bt > 0) || state !== 'play') { bub.style.opacity = 0; return; } V3.set(O.who.position.x, Y0 + 2.25, O.who.position.z).project(camera); if (V3.z > 1) { bub.style.opacity = 0; return; } bub.style.opacity = 1; bub.style.left = Math.min(innerWidth - 150, Math.max(150, (V3.x * 0.5 + 0.5) * innerWidth)) + 'px'; bub.style.top = Math.max(120, (-V3.y * 0.5 + 0.5) * innerHeight) + 'px'; }
 // ---- birds over the lawn ----
@@ -3881,6 +3885,37 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       window.__camHook = () => { g.getWorldPosition(alvo); camera.position.set(alvo.x + Math.sin(ang) * 3.8, Y0 + 1.7, alvo.z + Math.cos(ang) * 3.8); camera.lookAt(alvo.x, Y0 + 1.0, alvo.z); };
       window.__animPrev = { g, m, clips, toca, mx };
     }).catch(e => console.warn('prévia anim', e)); }
+  // ================================================================ TENENTE PIADISTA (ten2, boneco b7): barriga mais natural, túnica branca lisa com dragonas, sapatos menores
+  window.__ajustaTen2 = m => { m.updateMatrixWorld(true);
+    m.traverse(q => { if (!q.isSkinnedMesh || !/_body$/.test(q.material.name)) return;
+      const ge = q.geometry = q.geometry.clone(), pa = ge.attributes.position, na = ge.attributes.normal, si = ge.attributes.skinIndex, sw = ge.attributes.skinWeight, ossos = q.skeleton.bones.map(b => b.name), v = new THREE.Vector3(), n = new THREE.Vector3();
+      const dono = i => { let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } } return ossos[bi] || ''; };
+      const braco = i => /Arm|Forearm|Hand|Finger/.test(dono(i));
+      // centro do tronco na altura da barriga
+      let z0 = 9, z1 = -9; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); if (v.y > .98 && v.y < 1.05 && !braco(i)) { z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); } } const zc = (z0 + z1) / 2;
+      // 1) túnica: pinta de branco liso a parte de cima do tronco (some a faixa preta dos ombros e o listrado do peito); o cinto fica
+      const img = q.material.map && q.material.map.image; const alto = []; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); alto.push(v.y > 1.1 && !/Forearm|Hand|Finger/.test(dono(i))); }
+      if (img) { const W = img.width, H = img.height, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+        const px = x.getImageData(W * .5 | 0, H * .25 | 0, 1, 1).data; x.fillStyle = x.strokeStyle = `rgb(${px[0]},${px[1]},${px[2]})`; x.lineWidth = 3; x.lineJoin = 'round';
+        const uv = ge.attributes.uv, ix = ge.index; for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t), b = ix.getX(t + 1), d = ix.getX(t + 2); if (!(alto[a] && alto[b] && alto[d])) continue;
+          x.beginPath(); x.moveTo(uv.getX(a) * W, uv.getY(a) * H); x.lineTo(uv.getX(b) * W, uv.getY(b) * H); x.lineTo(uv.getX(d) * W, uv.getY(d) * H); x.closePath(); x.fill(); x.stroke(); }
+        const t2 = new THREE.CanvasTexture(c); t2.flipY = false; t2.colorSpace = THREE.SRGBColorSpace; q.material = q.material.clone(); q.material.map = t2; }
+      // 2) barriga: pança baixa e suave, empurrada para a frente a partir do eixo do tronco (sem costura: todos os vértices de um mesmo ponto andam igual)
+      for (let i = 0; i < pa.count; i++) { if (braco(i)) continue; v.fromBufferAttribute(pa, i); const rx = v.x, rz = v.z - zc, rl = Math.hypot(rx, rz); if (rl < .02) continue; const ux = rx / rl, uz = rz / rl;
+        const frente = Math.max(0, uz), w = Math.exp(-Math.pow((v.y - 1.03) / .16, 2)) * .085 * (.3 + .7 * frente * frente) + Math.exp(-Math.pow((v.y - 1.27) / .12, 2)) * .015 * frente; if (w < .001) continue;
+        pa.setXYZ(i, v.x + ux * w, v.y - w * .15, v.z + uz * w); n.fromBufferAttribute(na, i).addScaledVector(new THREE.Vector3(ux, 0, uz), w * 3).normalize(); na.setXYZ(i, n.x, n.y, n.z); }
+      pa.needsUpdate = na.needsUpdate = true; ge.computeBoundingSphere();
+      // 3) dragonas de primeiro-tenente (preta com duas listras douradas) e botões dourados
+      const PRETO = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: .5 }), OURO = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: .6, roughness: .3, emissive: 0x3a2a00, emissiveIntensity: .35 });
+      const prende = (obj, nome) => { const b = m.getObjectByName('Bip01_' + nome); if (!b) return; m.add(obj); obj.updateMatrixWorld(true); b.attach(obj); };
+      for (const s of [-1, 1]) { let yt = 0, zt = 0, k = 0; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); if (Math.abs(v.x - s * .15) < .03 && v.y > yt - .002) { if (v.y > yt + .002) { yt = v.y; zt = v.z; k = 1; } else { zt += v.z; k++; } } }
+        zt /= k || 1; const D = new THREE.Group(); D.position.set(s * .155, yt + .014, zt); D.rotation.z = s * -.12;
+        const p = new THREE.Mesh(new THREE.BoxGeometry(.13, .012, .058), PRETO); D.add(p); for (const dx of [.035, .048]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.006, .014, .06), OURO); l.position.x = s * dx; D.add(l); }
+        const bt = new THREE.Mesh(new THREE.SphereGeometry(.008, 8, 6), OURO); bt.position.set(-s * .052, .008, 0); D.add(bt); D.traverse(o => { if (o.isMesh) o.castShadow = true; }); prende(D, s > 0 ? 'L_Clavicle' : 'R_Clavicle'); }
+      for (let b = 0; b < 4; b++) { const y = 1.4 - b * .1; let zf = -9; for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); if (Math.abs(v.x) < .025 && Math.abs(v.y - y) < .03 && !braco(i)) zf = Math.max(zf, v.z); }
+        if (zf < -1) continue; const bo = new THREE.Mesh(new THREE.SphereGeometry(.008, 10, 6), OURO); bo.scale.z = .6; bo.position.set(0, y, zf + .003); prende(bo, b < 2 ? 'Spine2' : 'Spine1'); } });
+    // 4) sapatos no tamanho certo
+    for (const L of ['L', 'R']) { const f = m.getObjectByName('Bip01_' + L + '_Foot'); if (f) f.scale.setScalar(.82); } };
   // ================================================================ GESTOS, ARMAS E TOMBOS DO CABO
   // botão 🙋 abre o menu: acenar, continência, apontar, soco, chute, pistola, metralhadora e guardar arma (teclas 1 a 7 e 0; F atira).
   // os movimentos vêm de modelos/movimentos_cabo.json (copiados do boneco do Quaternius, CC0, para o esqueleto do Cabo).
@@ -4023,7 +4058,9 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
           const tiro = G.mira > 0; if (ag > m2.fala || (tiro && !m2.panico)) { m2.fala = ag + 7; m2.panico = tiro; talk(h, tiro ? sorteia('p', PANICO) : sorteia('r', RISO), 2.4); } medo.set(h, m2); } }
       for (const [h, m2] of medo) { if (ag > m2.ate + .4) { medo.delete(h); continue; } const u = h.userData, k = Math.min(1, (m2.ate + .4 - ag) / .4);
         const a1 = 1.9 * k, a2 = (Math.PI - 1.9) * k; u.shL.rotation.z = u.shL.base - a1; u.shR.rotation.z = u.shR.base + a1; u.elL.rotation.z = -a2; u.elR.rotation.z = a2; u.shL.rotation.x = u.shR.rotation.x = -.25 * k; } };
-    window.__gestos = { G, MOV, ARMAS, gesto, atira, AJP, get diag() { return { state, lock: H.lock, phase, cam: !!window.__camHook }; }, arvores: () => trees.concat(palmsOK) }; }
+    const amostra2 = new Map(), braco = (modelo, nome, t, peso, ossos) => { const c = MOV[nome]; if (!c || !modelo || peso <= 0) return; let l = amostra2.get(nome); if (!l) { l = c.tracks.filter(tr => /quaternion/.test(tr.name)).map(tr => ({ osso: tr.name.split('.')[0], it: tr.createInterpolant() })); amostra2.set(nome, l); }
+      const tt = t % c.duration; for (const s2 of l) { if (!ossos.some(o => s2.osso.endsWith(o))) continue; const b = modelo.getObjectByName(s2.osso); if (!b) continue; q1.fromArray(s2.it.evaluate(tt)); b.quaternion.slerp(q1, Math.min(1, peso)); } };
+    window.__gestos = { G, MOV, ARMAS, gesto, atira, AJP, braco, get diag() { return { state, lock: H.lock, phase, cam: !!window.__camHook }; }, arvores: () => trees.concat(palmsOK) }; }
   // ---------------- junta as peças paradas de cada construção em poucos blocos (menos chamadas de desenho, mesmo visual)
   function fundir(root) { root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), mapa = new Map();
     root.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || Array.isArray(o.material) || !o.geometry.attributes.uv) return;
