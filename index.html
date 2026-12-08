@@ -3762,12 +3762,13 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     document.body.appendChild(ch); const LST = ch.querySelector('.lst'), INP = ch.querySelector('input'), DICA = ch.querySelector('.dica'), BD = bts.querySelector('.bd'), FORM = ch.querySelector('form');
     ['keydown', 'keyup', 'keypress'].forEach(ev => ch.addEventListener(ev, e => e.stopPropagation()));   // digitar no chat não mexe o Cabo
     ch.addEventListener('pointerdown', e => e.stopPropagation());
+    const DIAS5 = 5 * 24 * 3600 * 1000;   // a conversa do chat é apagada depois de 5 dias
     const KEY = 'pavoes_apelido'; let apelido = ''; try { apelido = localStorage.getItem(KEY) || ''; } catch (e) {}
     let msgs = [], vistos = 0, aberto = false, ultimo = 0, assinado = false, erroChat = '';
     const CORES = ['#f2c230', '#ff7eb6', '#59db8f', '#c4a7ff', '#ffa94d', '#7ec8ff', '#ff8a80', '#b2ff59'];
     const corDe = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) | 0; return CORES[Math.abs(h) % CORES.length]; };
     function modoApelido() { INP.placeholder = 'Escolha um apelido (até 16 letras)'; INP.maxLength = 16; FORM.querySelector('button').textContent = 'OK'; DICA.textContent = 'Seu apelido aparece para todos no chat.'; }
-    function modoMsg() { INP.placeholder = 'Digite sua mensagem…'; INP.maxLength = 120; FORM.querySelector('button').textContent = 'Enviar'; DICA.innerHTML = `Você é <b>${esc(apelido)}</b> · <a href="#" class="troca" style="color:#f3cf7a">trocar apelido</a> · ficam só as últimas 30 mensagens`;
+    function modoMsg() { INP.placeholder = 'Digite sua mensagem…'; INP.maxLength = 120; FORM.querySelector('button').textContent = 'Enviar'; DICA.innerHTML = `Você é <b>${esc(apelido)}</b> · <a href="#" class="troca" style="color:#f3cf7a">trocar apelido</a> · ficam só as últimas 30 mensagens, por até 5 dias`;
       DICA.querySelector('.troca').onclick = e => { e.preventDefault(); apelido = ''; try { localStorage.removeItem(KEY); } catch (e2) {} modoApelido(); INP.value = ''; INP.focus(); }; }
     function pinta() { if (erroChat) { LST.innerHTML = `<div class="av">${erroChat}</div>`; return; }
       if (!msgs.length) { LST.innerHTML = '<div class="av">Ninguém escreveu ainda. Diga um oi! 👋</div>'; return; }
@@ -3778,11 +3779,13 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     async function assinar() { if (assinado) return; assinado = true; const fb = await FB; if (!fb || !fb.onSnapshot) { erroChat = 'Chat indisponível agora.'; pinta(); return; }
       const q = fb.query(fb.collection(fb.db, 'chat'), fb.orderBy('t', 'desc'), fb.limit(30));
       let primeira = true; const vistosIds = new Set();
-      fb.onSnapshot(q, snap => { erroChat = ''; msgs = snap.docs.map(d => { const v = d.data(); return { id: d.id, n: String(v.n || '?').slice(0, 16), m: String(v.m || '').slice(0, 120), ts: v.t ? v.t.toMillis() : Date.now() }; }).reverse();
+      fb.onSnapshot(q, snap => { erroChat = ''; const LIM = Date.now() - DIAS5;
+        snap.docs.forEach(d => { const t = d.data().t; if (t && t.toMillis() < LIM) fb.deleteDoc(d.ref).catch(() => {}); });   // conversa com mais de 5 dias é apagada
+        msgs = snap.docs.map(d => { const v = d.data(); return { id: d.id, n: String(v.n || '?').slice(0, 16), m: String(v.m || '').slice(0, 120), ts: v.t ? v.t.toMillis() : Date.now() }; }).filter(m => m.ts >= LIM).reverse();
         for (const m of msgs) { if (!vistosIds.has(m.id) && !primeira && !aberto && m.n !== apelido) window.__aviso(`💬 <b>${esc(m.n)}:</b> ${esc(m.m)}`); vistosIds.add(m.id); }
         primeira = false; pinta(); badge(); },
         () => { erroChat = 'O chat ainda não está liberado no servidor.'; pinta(); }); }
-    async function limpaVelhas() { try { const fb = await FB; const s = await fb.getDocs(fb.query(fb.collection(fb.db, 'chat'), fb.orderBy('t', 'desc'), fb.limit(80))); s.docs.slice(30).forEach(d => fb.deleteDoc(d.ref).catch(() => {})); } catch (e) {} }
+    async function limpaVelhas() { try { const fb = await FB; const s = await fb.getDocs(fb.query(fb.collection(fb.db, 'chat'), fb.orderBy('t', 'desc'), fb.limit(80))); const LIM = Date.now() - DIAS5; s.docs.forEach((d, i) => { const t = d.data().t; if (i >= 30 || (t && t.toMillis() < LIM)) fb.deleteDoc(d.ref).catch(() => {}); }); } catch (e) {} }
     async function enviar(txt) { const fb = await FB; if (!fb) return;
       try { await fb.addDoc(fb.collection(fb.db, 'chat'), { n: apelido, m: txt, t: fb.serverTimestamp() }); limpaVelhas(); } catch (e) { DICA.textContent = 'Não consegui enviar. Tente de novo.'; } }
     FORM.addEventListener('submit', e => { e.preventDefault(); const v = INP.value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim(); if (!v) return;
