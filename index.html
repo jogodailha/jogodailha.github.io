@@ -1714,7 +1714,7 @@ function step(dt) {
     camera.lookAt(camPos.x + lx, camPos.y + ly, camPos.z + lz); } dome.position.copy(camera.position);
   camera.updateMatrixWorld(); { const v = new THREE.Vector3(P.x, Y0 + 1.0, P.z), w = v.clone().applyMatrix4(camera.matrixWorldInverse); v.project(camera); ST.uP.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5); ST.uPD.value = -w.z; renderer.getDrawingBufferSize(ST.uRes.value); }
   sun.target.position.set(P.x, 0, P.z); sun.position.copy(SUN).multiplyScalar(800).add(sun.target.position);
-  if (window.__preApply) window.__preApply(dt); applyHumans(dt); FRAME++; drawMap(T); placeBubble(); if (window.__camHook) window.__camHook(dt); renderer.render(scene, camera);
+  if (window.__preApply) window.__preApply(dt); applyHumans(dt); if (window.__posApply) window.__posApply(dt); FRAME++; drawMap(T); placeBubble(); if (window.__camHook) window.__camHook(dt); renderer.render(scene, camera);
 }
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); requestAnimationFrame(loop); }
 window.__g = { step, cabo, adm, get state() { return state; }, get peacocks() { return peacocks; }, startPhase, WP, blocked, keys, setYaw: v => yaw = v };
@@ -4011,7 +4011,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     const PTS = { pistola: { boca: new THREE.Vector3(.16, .06, 0) }, metralhadora: { boca: new THREE.Vector3(.6, .1, 0), guarda: new THREE.Vector3(.32, .055, 0), coronha: new THREE.Vector3(-.25, .08, 0) } };
     const G = { acao: null, nome: '', t: 0, dur: 0, peso: 0, trava: false, arma: null, pesoArma: 0, mira: 0, recuo: 0, cool: 0, cadencia: 0, apertando: false, tombo: 0, cont: 0 };
     const pode = () => state === 'play' && movOK && cabo.userData.mixer && (!window.__camHook || window.__gestoTeste) && !(H.lock > 0) && ![6, 8, 9].includes(phase) && !document.body.classList.contains('tiro-fps');
-    const OSSO = n => cabo.userData.model && cabo.userData.model.getObjectByName('Bip01_' + n);
+    let DONO = cabo; const OSSO = n => DONO.userData.model && DONO.userData.model.getObjectByName('Bip01_' + n);   /* DONO = boneco que está sendo posado (o Cabo ou um jogador online) */
     // ---- movimento do corpo inteiro (acenar, soco, chute, tropeço, queda)
     function corpo(nome, opc = {}) { const u = cabo.userData; if (!u.mixer || !MOV[nome]) return false; if (G.acao) G.acao.stop();
       const a = u.mixer.clipAction(MOV[nome]); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = opc.vel || 1; a.reset(); a.setEffectiveWeight(0); a.play();
@@ -4034,8 +4034,8 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     function ik(L, alvo, peso = 1) { const ub = OSSO(L + '_UpperArm'), fb = OSSO(L + '_Forearm'), hb = OSSO(L + '_Hand'); if (!ub) return; ub.updateWorldMatrix(true, true);
       const S = ub.getWorldPosition(new THREE.Vector3()), F = fb.getWorldPosition(new THREE.Vector3()), Hh = hb.getWorldPosition(new THREE.Vector3()), a = S.distanceTo(F), b = F.distanceTo(Hh);
       const T2 = Hh.clone().lerp(alvo, peso), d0 = T2.clone().sub(S); let d = Math.min(d0.length(), (a + b) * .995); d0.normalize();
-      const ca = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), sa = Math.sqrt(1 - ca * ca), lado = Math.sign(cabo.worldToLocal(S.clone()).x) || 1;
-      cabo.getWorldQuaternion(gq); const pole = new THREE.Vector3(lado * .9, -.6, -.5).applyQuaternion(gq); pole.addScaledVector(d0, -pole.dot(d0)).normalize();
+      const ca = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), sa = Math.sqrt(1 - ca * ca), lado = Math.sign(DONO.worldToLocal(S.clone()).x) || 1;
+      DONO.getWorldQuaternion(gq); const pole = new THREE.Vector3(lado * .9, -.6, -.5).applyQuaternion(gq); pole.addScaledVector(d0, -pole.dot(d0)).normalize();
       const E = S.clone().addScaledVector(d0, a * ca).addScaledVector(pole, a * sa); aponta(ub, fb, E.sub(S).normalize()); aponta(fb, hb, T2.clone().sub(fb.getWorldPosition(new THREE.Vector3())).normalize()); }
     // ---- dedos fechados na empunhadura (eixo z de cada falange)
     const qz = new THREE.Quaternion(), EZ = new THREE.Vector3(0, 0, 1);
@@ -4043,13 +4043,13 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       ['', '1', '2'].forEach((j, n) => { const b = OSSO(L + '_Finger0' + j); if (b) b.quaternion.multiply(qz.setFromAxisAngle(EZ, [.2, .5, .5][n] * k)); }); }
     // ---- braço da pistola copiado de um movimento (por cima de andar/correr)
     const amostra = {}; function poseBraco(nome, t, peso, ossos) { const c = MOV[nome]; if (!c || peso <= 0) return; if (!amostra[nome]) amostra[nome] = c.tracks.filter(tr => /quaternion/.test(tr.name)).map(tr => ({ osso: tr.name.split('.')[0], it: tr.createInterpolant() }));
-      const tt = t % c.duration; for (const s of amostra[nome]) { if (!ossos.some(o => s.osso.endsWith(o))) continue; const b = cabo.userData.model.getObjectByName(s.osso); if (!b) continue; const r = s.it.evaluate(tt); q1.fromArray(r); b.quaternion.slerp(q1, peso); } }
+      const tt = t % c.duration; for (const s of amostra[nome]) { if (!ossos.some(o => s.osso.endsWith(o))) continue; const b = DONO.userData.model.getObjectByName(s.osso); if (!b) continue; const r = s.it.evaluate(tt); q1.fromArray(r); b.quaternion.slerp(q1, peso); } }
     // ---- clarão do tiro
     const flash = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: .95, depthWrite: false })); flash.visible = false; scene.add(flash);
     const luz = new THREE.PointLight(0xffb347, 0, 6); scene.add(luz); let flashT = 0, bufT = null;
-    function somDisparo(forte) { if (!audio) return; try { const c = audio; if (!bufT) { const n = c.sampleRate * .35 | 0; bufT = c.createBuffer(1, n, c.sampleRate); const d = bufT.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5); }
-      const s = c.createBufferSource(); s.buffer = bufT; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = forte ? 2200 : 3000; const g2 = c.createGain(); g2.gain.value = forte ? .55 : .45; s.connect(lp).connect(g2).connect(c.destination); s.start();
-      const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(forte ? 95 : 130, c.currentTime); o.frequency.exponentialRampToValueAtTime(38, c.currentTime + .12); og.gain.setValueAtTime(.4, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .15); o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .16); } catch (e) {} }
+    function somDisparo(forte, vol = 1) { if (!audio || vol < .03) return; try { const c = audio; if (!bufT) { const n = c.sampleRate * .35 | 0; bufT = c.createBuffer(1, n, c.sampleRate); const d = bufT.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5); }
+      const s = c.createBufferSource(); s.buffer = bufT; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = forte ? 2200 : 3000; const g2 = c.createGain(); g2.gain.value = (forte ? .55 : .45) * vol; s.connect(lp).connect(g2).connect(c.destination); s.start();
+      const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(forte ? 95 : 130, c.currentTime); o.frequency.exponentialRampToValueAtTime(38, c.currentTime + .12); og.gain.setValueAtTime(.4 * vol, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .15); o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .16); } catch (e) {} }
     // TABELA DE AJUSTE (ilha): balas por pente, tempo de recarga (s), imprecisão em radianos (parado, andando, correndo, acúmulo por tiro) e coice da câmera
     const ILHA = { pente: { pistola: 15, metralhadora: 30 }, recarga: { pistola: 1.8, metralhadora: 2.4 }, S_PARADO: .003, S_DEVAGAR: .012, S_ANDAR: .02, S_CORRER: .045, S_AR: .085, S_TIRO: .012, S_VOLTA: 3.2, COICE: .012 };
     G.pente = 0; G.rec = 0; G.recDur = 1; G.sp = ILHA.S_PARADO; G.sr = 0; G.pn = 0;
@@ -4059,7 +4059,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     const espalha = () => (G.sp + G.sr) * (G.arma === 'metralhadora' ? 1.2 : 1);
     function atira() { if (!G.arma || !pode() || G.tombo > 0 || G.acao || G.nome === 'continencia') return false; if (G.cadencia > 0 || G.rec > 0) return false;
       if (G.pente <= 0) { clq(2100, .025, .07); setTimeout(() => clq(1400, .02, .04), 35); G.cadencia = .3; recarrega(); return false; }
-      G.pente--; G.cadencia = G.arma === 'pistola' ? .28 : .1; G.mira = 1.6; G.recuo = 1; flashT = .05; somDisparo(G.arma === 'metralhadora'); window.__espalha = espalha(); if (window.__balistica) window.__balistica(RT.boca); window.__espalha = 0;
+      G.pente--; G.nTiro = ((G.nTiro || 0) + 1) % 1000; G.cadencia = G.arma === 'pistola' ? .28 : .1; G.mira = 1.6; G.recuo = 1; flashT = .05; somDisparo(G.arma === 'metralhadora'); window.__espalha = espalha(); if (window.__balistica) window.__balistica(RT.boca); window.__espalha = 0;
       G.sr = Math.min(.08, G.sr + ILHA.S_TIRO); pitch = Math.max(-1.5, pitch - ILHA.COICE); G.pn += ILHA.COICE; if (G.pente === 0) setTimeout(recarrega, 380); pintaMunI(); return true; }
     window.__espalhaAgora = () => G.arma ? espalha() : 0;
     // contador de balas embaixo da mira
@@ -4124,6 +4124,38 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     canvas.addEventListener('mousedown', e => { if (e.button === 2 && G.arma) { G.apertando = true; atira(); } });
     addEventListener('mouseup', e => { if (e.button === 2) G.apertando = false; }); addEventListener('blur', () => { G.apertando = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());   /* botão direito atira, sem abrir o menu do navegador */
+    /* põe a arma na mão do boneco h (o Cabo ou um jogador online): w = peso da pose, rf = recarga (0 a 1), sw = balanço ao girar */
+    function posaArma(h, arma, A, w, mirando, recuo, rf, sw, tt) { DONO = h; try {
+        if (arma === 'pistola') { const hb = OSSO('R_Hand'); if (!hb) return;
+          poseBraco(mirando ? 'Idle_Gun_Pointing' : 'Idle_Gun', tt, w, ['R_UpperArm', 'R_Forearm', 'R_Hand']);
+          if (recuo > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, .35 * recuo)); }
+          if (Math.abs(sw) > .002) hb.quaternion.multiply(qz.setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw));
+          if (rf > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, -.8 * rf)); }   /* recarga: arma desce e volta */
+          fecha('R', w); h.updateMatrixWorld(true); hb.getWorldQuaternion(A.quaternion); hb.getWorldPosition(A.position); A.position.add(AJP.pos.clone().applyQuaternion(A.quaternion)); A.quaternion.multiply(AJP.rot); }
+        else { // metralhadora: arma presa ao corpo (pronto baixo ou na mira, no ombro) e as duas mãos levadas até ela
+          h.updateMatrixWorld(true);
+          const dirL = mirando ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(.28, -.42, 1).normalize(), upL = new THREE.Vector3(0, 1, 0); upL.addScaledVector(dirL, -upL.dot(dirL)).normalize();
+          const orig = mirando ? new THREE.Vector3(-.11, 1.45, .33) : new THREE.Vector3(-.12, 1.05, .24); orig.addScaledVector(dirL, -.05 * recuo); orig.y -= .25 * rf;
+          eixoZ.crossVectors(dirL, upL); mtx.makeBasis(dirL, upL, eixoZ); A.quaternion.setFromRotationMatrix(mtx).premultiply(h.getWorldQuaternion(gq)); A.position.copy(h.localToWorld(orig.clone()));
+          A.updateMatrixWorld(true); const mR = A.localToWorld(new THREE.Vector3(-.07, -.035, -.03)), mL = A.localToWorld(PTS.metralhadora.guarda.clone().add(new THREE.Vector3(-.05, -.04, .02)));
+          ik('R', mR, w); ik('L', mL, w); fecha('R', w); fecha('L', w * .8);
+          const hR = OSSO('R_Hand'), dR = OSSO('R_Finger2'), hL = OSSO('L_Hand'), dL = OSSO('L_Finger2'), fwd = new THREE.Vector3().copy(dirL).applyQuaternion(h.getWorldQuaternion(gq));
+          if (w > .5) { if (hR && dR) aponta(hR, dR, fwd); if (hL && dL) aponta(hL, dL, fwd.clone().add(new THREE.Vector3(0, -.3, 0)).normalize()); } }
+        A.updateMatrixWorld(true); } finally { DONO = cabo; } }
+    /* o que vai pela rede: 0 sem arma, 1 pistola, 2 metralhadora; mirando; nº do último tiro */
+    window.__armaEstado = () => { const ok = G.arma && pode() && G.pesoArma > .3; return { a: ok ? (G.arma === 'pistola' ? 1 : 2) : 0, am: ok && G.mira > 0 ? 1 : 0, tn: G.nTiro || 0 }; };
+    /* jogadores online com arma na mão (depois que todos os bonecos já receberam a pose do quadro) */
+    const ARMR = new Map();
+    window.__posApply = dt => { const P = cabo.position;
+      for (const [g, S] of ARMR) if (!g.parent) { for (const k in S.o) scene.remove(S.o[k]); scene.remove(S.fl); ARMR.delete(g); }
+      for (const g of HUMANS) { const u = g.userData; if (!u.remoto) continue; let S = ARMR.get(g);
+        const quer = g.visible && g.parent && u.model && u.armaR ? (u.armaR === 1 ? 'pistola' : 'metralhadora') : null;
+        if (!S) { if (!quer || !ARMAS[quer]) continue; const fl = new THREE.Mesh(flash.geometry, flash.material); fl.visible = false; scene.add(fl); S = { o: {}, w: 0, nome: quer, fl, ft: 0, rc: 0 }; ARMR.set(g, S); }
+        if (quer) S.nome = quer; S.w += ((quer ? 1 : 0) - S.w) * Math.min(1, dt * 8); S.ft -= dt; S.rc = Math.max(0, S.rc - dt * 9);
+        if (u.tiroR) { u.tiroR = 0; if (quer) { S.ft = .05; S.rc = 1; const d = Math.hypot(g.position.x - P.x, g.position.z - P.z); somDisparo(quer === 'metralhadora', Math.min(1, 12 / Math.max(12, d)) * (d < 90 ? 1 : 0)); } }
+        for (const k in ARMAS) { if (!S.o[k] && k === S.nome && ARMAS[k]) { S.o[k] = ARMAS[k].clone(); scene.add(S.o[k]); } if (S.o[k]) S.o[k].visible = k === S.nome && S.w > .3 && !!g.visible; }
+        const A = S.o[S.nome]; if (A && A.visible) { posaArma(g, S.nome, A, S.w, !!u.miraR, S.rc, 0, 0, performance.now() / 1000 + (u.t || 0)); }
+        S.fl.visible = S.ft > 0 && !!(A && A.visible); if (S.fl.visible) { S.fl.position.copy(PTS[S.nome].boca); A.localToWorld(S.fl.position); S.fl.scale.setScalar(S.nome === 'metralhadora' ? 1.4 : 1); } } };
     // ---- a cada quadro, depois da animação de andar/parar do Cabo
     const RT = { boca: new THREE.Vector3() }, AJP = { pos: new THREE.Vector3(.075, .03, -.005), rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)) };
     const mtx = new THREE.Matrix4(), base = new THREE.Vector3(), eixoX = new THREE.Vector3(), eixoY = new THREE.Vector3(), eixoZ = new THREE.Vector3();
@@ -4156,23 +4188,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       if (G.apertando && G.arma === 'metralhadora') atira();
       if (G.arma && ok && G.mira > 0 && speed < .4) { let d = yaw - cabo.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); cabo.rotation.y += d * Math.min(1, dt * 10); }
       const A = G.arma && ARMAS[G.arma];
-      if (A && A.visible) { const w = G.pesoArma, mirando = G.mira > 0;
-        if (G.arma === 'pistola') { const hb = OSSO('R_Hand');
-          poseBraco(mirando ? 'Idle_Gun_Pointing' : 'Idle_Gun', performance.now() / 1000, w, ['R_UpperArm', 'R_Forearm', 'R_Hand']);
-          if (G.recuo > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, .35 * G.recuo)); }
-          if (Math.abs(G.sw || 0) > .002) { const hb2 = OSSO('R_Hand'); if (hb2) hb2.quaternion.multiply(qz.setFromAxisAngle(new THREE.Vector3(0, 1, 0), G.sw)); }
-          if (G.rec > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, -.8 * Math.sin(Math.PI * (1 - G.rec / G.recDur)))); }   /* recarga: arma desce e volta */
-          fecha('R', w); cabo.updateMatrixWorld(true); hb.getWorldQuaternion(A.quaternion); hb.getWorldPosition(A.position); A.position.add(AJP.pos.clone().applyQuaternion(A.quaternion)); A.quaternion.multiply(AJP.rot); }
-        else { // metralhadora: arma presa ao corpo (pronto baixo ou na mira, no ombro) e as duas mãos levadas até ela
-          const fr = mirando ? 1 : 0; cabo.updateMatrixWorld(true);
-          const dirL = mirando ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(.28, -.42, 1).normalize(), upL = new THREE.Vector3(0, 1, 0); upL.addScaledVector(dirL, -upL.dot(dirL)).normalize();
-          const orig = mirando ? new THREE.Vector3(-.11, 1.45, .33) : new THREE.Vector3(-.12, 1.05, .24); orig.addScaledVector(dirL, -.05 * G.recuo); if (G.rec > 0) orig.y -= .25 * Math.sin(Math.PI * (1 - G.rec / G.recDur));
-          eixoZ.crossVectors(dirL, upL); mtx.makeBasis(dirL, upL, eixoZ); A.quaternion.setFromRotationMatrix(mtx).premultiply(cabo.getWorldQuaternion(gq)); A.position.copy(cabo.localToWorld(orig.clone()));
-          const mR = A.localToWorld(new THREE.Vector3(-.07, -.035, -.03)), mL = A.localToWorld(PTS.metralhadora.guarda.clone().add(new THREE.Vector3(-.05, -.04, .02)));
-          ik('R', mR, w); ik('L', mL, w); fecha('R', w); fecha('L', w * .8);
-          const hR = OSSO('R_Hand'), dR = OSSO('R_Finger2'), hL = OSSO('L_Hand'), dL = OSSO('L_Finger2'), fwd = new THREE.Vector3().copy(dirL).applyQuaternion(gq);
-          if (w > .5) { if (hR && dR) aponta(hR, dR, fwd); if (hL && dL) aponta(hL, dL, fwd.clone().add(new THREE.Vector3(0, -.3, 0)).normalize()); } }
-        A.updateMatrixWorld(true); RT.boca.copy(PTS[G.arma].boca); A.localToWorld(RT.boca); }
+      if (A && A.visible) { posaArma(cabo, G.arma, A, G.pesoArma, G.mira > 0, G.recuo, G.rec > 0 ? Math.sin(Math.PI * (1 - G.rec / G.recDur)) : 0, G.sw || 0, performance.now() / 1000); RT.boca.copy(PTS[G.arma].boca); A.localToWorld(RT.boca); }
       flash.visible = flashT > 0 && !!A; luz.intensity = flash.visible ? 3 : 0; if (flash.visible) { flash.position.copy(RT.boca); luz.position.copy(RT.boca); flash.scale.setScalar(G.arma === 'metralhadora' ? 1.4 : 1); }
       btT.style.display = G.arma && ok ? 'block' : 'none'; { const tq = matchMedia('(pointer: coarse)').matches; btA.style.display = tq && ok ? 'block' : 'none'; if (!ok && window.__agBtn) { window.__agBtn = false; btA.classList.remove('on'); } } bG.style.display = ok || G.arma ? '' : 'none'; if (!ok && menu.style.display === 'flex') fechaMenu(); };
     // ---- personagens na mira levantam as mãos (pose aplicada logo antes dos bonecos receberem os braços)
@@ -4574,6 +4590,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
         if (ramo === 'p') { let R = MP.R.get(id); if (R && R.g.userData.nome !== String(val.n || '').slice(0, 16)) { tiraOutro(id); R = null; } if (!R) R = criaOutro(id);
           if (val.f && val.f.t && val.f.t !== R.ft) { R.ft = val.f.t; if (Date.now() - val.f.t < 20000) talk(R.g, String(val.f.m || '').slice(0, 120), 6, 2.7); } }
         else if (ramo === 'q' && val) { let R = MP.R.get(id); if (!R) { if (!MP.T.p.has(id)) return; R = criaOutro(id); } if (val.l != null) R.g.userData.vidaR = +val.l; R.g.userData.k = Math.max(0, +val.k || 0); R.g.userData.m = Math.max(0, +val.m || 0);
+          { const u = R.g.userData, a = +val.a || 0; u.armaR = a === 1 || a === 2 ? a : 0; u.miraR = val.am ? 1 : 0; const tn = +val.tn || 0; if (R.tn0 != null && tn !== R.tn0) u.tiroR = 1; R.tn0 = tn; }   /* arma na mão, mirando e tiro dos outros */
           { const m = +val.m || 0, kn = +val.kn || 0, nome = R.g.userData.nome;   /* avisos de abate dos outros (a 1ª leitura só marca a base) */
             if (R.m0 != null && m > R.m0 && val.uk && window.__abate) window.__abate(String(val.uk), nome, String(val.ut2 || ''));
             if (R.kn0 != null && kn > R.kn0 && val.un && window.__abate) window.__abate(nome, String(val.un), String(val.ut || ''));
@@ -4584,7 +4601,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
         const n = [...MP.T.p.keys()].filter(k => k !== MP.id).length, ordem = [...MP.T.fila.entries()].concat([[MP.id, MP.filaT]]).filter((v, i, a) => a.findIndex(w => w[0] === v[0]) === i).sort((a, b) => (+a[1] || 0) - (+b[1] || 0) || (a[0] < b[0] ? -1 : 1)).map(v => v[0]), pos = ordem.indexOf(MP.id);
         if (n + pos < MAXJ) { MP.estado = 'dentro'; painel.style.display = 'none'; Promise.resolve(MP.rede.entrar(MP.id, MP.perfil, posAtual())).then(() => MP.rede.sairFila(MP.id)).catch(() => {}); if (window.__aviso) window.__aviso(`🌐 Você está na <b>ilha online</b>${n ? ` com mais ${n} ${n > 1 ? 'jogadores' : 'jogador'}` : ''}.`, 'entrou'); }
         else { painel.style.display = 'block'; painel.innerHTML = `🌐 Ilha online cheia (${MAXJ} jogadores). Você é o <b>${pos + 1}º da fila</b>.<br><span style="font-weight:600;font-size:12px;opacity:.85">Jogando sozinho enquanto espera; entra sozinho quando abrir uma vaga.</span>`; } }
-      const posAtual = () => { const P = cabo.position; return { x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, r: Math.round(cabo.rotation.y * 100) / 100, s: Math.round(Math.hypot(vel.x, vel.z) * 10) / 10, v: phase === LIVRE ? 1 : 0, y: Math.round((cabo.position.y - Y0) * 10) / 10, k: MP.k || 0, m: MP.m || 0, kn: MP.kn || 0, un: MP.un || '', ut: MP.ut || '', uk: MP.uk || '', ut2: MP.ut2 || '', l: Math.ceil(window.__vidaAtual ? window.__vidaAtual() : 100) }; };
+      const posAtual = () => { const P = cabo.position; return { x: Math.round(P.x * 100) / 100, z: Math.round(P.z * 100) / 100, r: Math.round(cabo.rotation.y * 100) / 100, s: Math.round(Math.hypot(vel.x, vel.z) * 10) / 10, v: phase === LIVRE ? 1 : 0, y: Math.round((cabo.position.y - Y0) * 10) / 10, k: MP.k || 0, m: MP.m || 0, kn: MP.kn || 0, un: MP.un || '', ut: MP.ut || '', uk: MP.uk || '', ut2: MP.ut2 || '', l: Math.ceil(window.__vidaAtual ? window.__vidaAtual() : 100), ...(window.__armaEstado ? window.__armaEstado() : {}) }; };
       async function inicia() { if (MP.estado !== 'off' || ls('pavoes_mp') === '0') return; MP.estado = 'conectando';
         const nome = (ls('pavoes_apelido') || ls('pavoes_nome') || 'Jogador').slice(0, 16); MP.perfil = { n: nome, k: visOk(ls('pavoes_visual') || 'cabo'), e: Date.now() };
         try { MP.rede = LOCALHOST && PARAM.get('rede') === 'local' ? redeLocal() : await redeFirebase(); } catch (e) { MP.estado = 'off'; MP.erro = String(e && e.message || e); console.info('ilha online indisponível:', MP.erro); return; }
@@ -4596,7 +4613,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       window.__mpMapa = g => { for (const R of MP.R.values()) if (R.g.visible) { g.fillStyle = '#22c3ff'; g.strokeStyle = '#fff'; g.lineWidth = .8; g.beginPath(); g.arc(mx(R.g.position.x), mz(R.g.position.z), 2.6, 0, 7); g.fill(); g.stroke(); } };
       ATU.push((dt, P) => { if (MP.estado === 'fila' && (MP.avT = (MP.avT || 0) - dt) <= 0) { MP.avT = 1; avalia(); }
         // envio: 15×/s andando; 1×/s parado (para os outros saberem que continua ali)
-        if (MP.estado === 'dentro') { MP.envT -= dt; const q = posAtual(), anda = q.s > .25, chave = `${q.x},${q.z},${q.r},${q.s},${q.v},${q.l},${q.y},${q.k},${q.m},${q.kn}`;
+        if (MP.estado === 'dentro') { MP.envT -= dt; const q = posAtual(), anda = q.s > .25, chave = `${q.x},${q.z},${q.r},${q.s},${q.v},${q.l},${q.y},${q.k},${q.m},${q.kn},${q.a},${q.am},${q.tn}`;
           if (MP.envT <= 0 && (chave !== MP.ult || MP.envT <= -1 + 1 / HZ)) { if (chave !== MP.ult || MP.envT <= -1 + 1 / HZ) { MP.ult = chave; MP.envT = 1 / HZ; MP.ultEnv = performance.now(); Promise.resolve(MP.rede.pos(MP.id, Object.assign(q, { h: Date.now() % 1e7 }))).catch(() => {}); } } else if (MP.envT <= 0 && !anda && MP.envT > -1) { /* espera o 1 s */ } }
         // desenho dos outros: 130 ms no passado, entre duas amostras; só na ilha livre (nos dois lados); no máximo 20 mais perto
         const agora = performance.now(), rt = agora - ATRASO, lista = [];
