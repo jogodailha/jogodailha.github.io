@@ -4009,6 +4009,38 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     carregaArma('pistola', 'modelos/armas/pistola_quaternius.glb', .2); carregaArma('metralhadora', 'modelos/armas/fuzil_quaternius.glb', .85);
     // pontos de cada arma no próprio desenho (metros, x = cano para a frente, y = para cima, origem no punho)
     const PTS = { pistola: { boca: new THREE.Vector3(.16, .06, 0) }, metralhadora: { boca: new THREE.Vector3(.6, .1, 0), guarda: new THREE.Vector3(.32, .055, 0), coronha: new THREE.Vector3(-.25, .08, 0) } };
+    /* ARSENAL: tabela de cada arma. tipo: fogo (atira), golpe (cassetete), apito, joga (granadas). pente = balas; rec = recarga (s); cad = tempo entre usos (s);
+       esp = quanto espalha (1 = pistola); chumbos/abre/alcance = espingarda; luneta = zoom do sniper; som = [filtro, volume, grave]; coice = vezes o coice da pistola */
+    const W = {
+      pistola: { tipo: 'fogo', nome: 'Pistola', ico: '🔫', pente: 15, rec: 1.8, cad: .28, esp: 1, pose: 'mao', som: [3000, .45, 130], tecla: 6 },
+      metralhadora: { tipo: 'fogo', nome: 'Metralh.', ico: '💥', pente: 30, rec: 2.4, cad: .1, esp: 1.2, pose: 'duas', auto: 1, som: [2200, .55, 95], tecla: 7 },
+      espingarda: { tipo: 'fogo', nome: 'Espingarda', ico: '🔥', pente: 6, rec: 3, cad: .85, esp: 1, chumbos: 8, abre: .055, alcance: 35, pose: 'duas', som: [1500, .85, 65], coice: 3, tecla: 8 },
+      sniper: { tipo: 'fogo', nome: 'Sniper', ico: '🔭', pente: 5, rec: 3.2, cad: 1.25, esp: 2.5, pose: 'duas', som: [3800, .9, 80], coice: 4, luneta: [3, 6, 10], tecla: 9 },   /* cada Z aproxima mais: 3x, 6x, 10x e desliga */
+      submetralhadora: { tipo: 'fogo', nome: 'Submetr.', ico: '⚡', pente: 35, rec: 2, cad: .066, esp: 1.6, pose: 'duas', auto: 1, som: [3600, .35, 160], coice: .6 },
+      cassetete: { tipo: 'golpe', nome: 'Cassetete', ico: '🏏', cad: .55, pose: 'mao' },
+      apito: { tipo: 'apito', nome: 'Apito', ico: '🎵', cad: 1.4, pose: 'mao' },
+      fumaca: { tipo: 'joga', nome: 'Fumaça', ico: '🌫️', pente: 3, rec: 4, cad: 1, pose: 'mao' },
+      granada: { tipo: 'joga', nome: 'Granada', ico: '💣', pente: 3, rec: 4, cad: 1, pose: 'mao' } };
+    const LISTA = ['', 'pistola', 'metralhadora', 'espingarda', 'sniper', 'submetralhadora', 'cassetete', 'apito', 'fumaca', 'granada'];   /* ordem que vai pela rede (número) e do menu */
+    window.__W = W;
+    { const V = (x, y, z) => new THREE.Vector3(x, y, z);
+      Object.assign(PTS, { espingarda: { boca: V(.74, .065, 0), guarda: V(.4, .028, 0) }, sniper: { boca: V(.85, .055, 0), guarda: V(.3, .02, 0) }, submetralhadora: { boca: V(.31, .045, 0), guarda: V(.1, -.06, 0) },
+        cassetete: { boca: V(.48, 0, 0) }, apito: { boca: V(0, 0, 0) }, fumaca: { boca: V(0, 0, 0) }, granada: { boca: V(0, 0, 0) } });
+      const mt = (c, r = .5, m = .3) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+      const FER = mt(0x2b2e33, .45, .6), PRE = mt(0x15171a, .7, .2), MAD = mt(0x6b4423, .8, 0), VER = mt(0x3d4a2c, .7, .2), OLI = mt(0x4b5320, .7, .1), CIN = mt(0x9aa0a6, .6, .3), AMA = mt(0xf2c21b, .4, .2), PRA = mt(0xc8ccd2, .3, .8), BOR = mt(0x2a2a2a, .95, 0);
+      const cx = (g, m, x, y, z, w, h, d, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.z = rz; g.add(o); };
+      const cl = (g, m, x, y, z, r, L, eixo = 'x') => { const ge = new THREE.CylinderGeometry(r, r, L, 12); if (eixo === 'x') ge.rotateZ(-Math.PI / 2); const o = new THREE.Mesh(ge, m); o.position.set(x, y, z); g.add(o); };
+      const anel = (g, m, x, y) => { const t = new THREE.Mesh(new THREE.TorusGeometry(.012, .0025, 6, 14), m); t.position.set(x, y, 0); g.add(t); };
+      const DES = {
+        espingarda: g => { cx(g, MAD, -.25, 0, 0, .32, .07, .045, .08); cx(g, PRE, -.06, -.04, 0, .045, .1, .035, .3); cx(g, FER, .07, .04, 0, .22, .075, .05); cl(g, FER, .46, .065, 0, .016, .56); cl(g, FER, .36, .028, 0, .013, .4); cl(g, MAD, .4, .028, 0, .026, .17); },
+        sniper: g => { cx(g, VER, -.24, .01, 0, .3, .08, .04, .06); cx(g, PRE, -.06, -.04, 0, .045, .1, .035, .3); cx(g, VER, .1, .04, 0, .3, .07, .05); cl(g, FER, .52, .055, 0, .012, .56); cl(g, PRE, .81, .055, 0, .019, .07);
+          cl(g, PRE, .08, .118, 0, .02, .24); cl(g, PRE, -.05, .118, 0, .03, .05); cl(g, PRE, .21, .118, 0, .032, .05); cx(g, FER, .02, .085, 0, .02, .03, .02); cx(g, FER, .15, .085, 0, .02, .03, .02); cx(g, PRE, .1, -.02, 0, .06, .06, .03); },
+        submetralhadora: g => { cx(g, PRE, .06, .035, 0, .28, .07, .045); cl(g, FER, .25, .045, 0, .012, .12); cx(g, PRE, -.04, -.04, 0, .04, .1, .035, .2); cx(g, FER, .1, -.075, 0, .035, .16, .03); cx(g, FER, -.17, .03, 0, .18, .015, .03); cx(g, FER, -.25, 0, 0, .015, .07, .03); },
+        cassetete: g => { cl(g, PRE, .2, 0, 0, .017, .56); cl(g, BOR, -.02, 0, 0, .021, .14); cl(g, PRE, .48, 0, 0, .019, .02); },
+        apito: g => { cl(g, PRA, .02, 0, 0, .008, .05); const b = new THREE.Mesh(new THREE.SphereGeometry(.017, 12, 8), PRA); b.position.set(-.01, -.008, 0); g.add(b); anel(g, AMA, -.03, .006); },
+        fumaca: g => { cl(g, CIN, 0, 0, 0, .028, .11, 'y'); cl(g, PRE, 0, .06, 0, .02, .02, 'y'); cx(g, CIN, .022, .035, 0, .012, .06, .014); anel(g, PRA, -.02, .075); },
+        granada: g => { const b = new THREE.Mesh(new THREE.SphereGeometry(.034, 12, 10), OLI); b.scale.y = 1.15; g.add(b); cl(g, FER, 0, .045, 0, .012, .025, 'y'); cx(g, FER, .02, .03, 0, .01, .06, .014, -.3); anel(g, PRA, -.02, .06); } };
+      for (const n in DES) { const o = new THREE.Group(); DES[n](o); o.traverse(q => { if (q.isMesh) { q.castShadow = true; q.frustumCulled = false; q.userData.semTiro = true; } }); const G2 = new THREE.Group(); G2.add(o); G2.visible = false; scene.add(G2); ARMAS[n] = G2; W[n].modelo = o; } }
     const G = { acao: null, nome: '', t: 0, dur: 0, peso: 0, trava: false, arma: null, pesoArma: 0, mira: 0, recuo: 0, cool: 0, cadencia: 0, apertando: false, tombo: 0, cont: 0 };
     const pode = () => state === 'play' && movOK && cabo.userData.mixer && (!window.__camHook || window.__gestoTeste) && !(H.lock > 0) && ![6, 8, 9].includes(phase) && !document.body.classList.contains('tiro-fps');
     let DONO = cabo; const OSSO = n => DONO.userData.model && DONO.userData.model.getObjectByName('Bip01_' + n);   /* DONO = boneco que está sendo posado (o Cabo ou um jogador online) */
@@ -4020,8 +4052,8 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       if (n === 'acenar') corpo('Wave'); else if (n === 'soco' || n === 'chute') { if (corpo(n === 'soco' ? 'Punch_Right' : 'Kick_Right') && window.__golpe) setTimeout(() => window.__golpe(n), n === 'chute' ? 450 : 330); }
       else if (n === 'apontar') corpo('Idle_Gun_Pointing', { dur: 1.6 });
       else if (n === 'continencia') { G.acao && G.acao.stop(); G.acao = null; G.nome = 'continencia'; G.t = 0; G.dur = 1.8; G.trava = true; window.__travaMov = true; }
-      else if (n === 'pistola' || n === 'metralhadora') { if (G.arma !== n) { G.pente = ILHA.pente[n]; G.rec = 0; } G.arma = n; G.pesoArma = 0; pintaMunI(); beep(320, .05, 'square', .05); setTimeout(() => beep(520, .05, 'square', .05), 70); marca(); }
-      else if (n === 'guardar') { G.arma = null; beep(420, .05, 'square', .05); marca(); } }
+      else if (W[n]) { if (G.arma !== n) { G.pente = ILHA.pente[n] || 0; G.rec = 0; G.zoom = 0; } G.arma = n; G.pesoArma = 0; pintaMunI(); beep(320, .05, 'square', .05); setTimeout(() => beep(520, .05, 'square', .05), 70); marca(); }
+      else if (n === 'guardar') { G.arma = null; G.zoom = 0; beep(420, .05, 'square', .05); marca(); } }
     window.__tombo = tipo => { if (G.tombo > 0 || !pode()) return; G.tombo = 4; vel.set(0, 0, 0);
       if (tipo === 'parede') { corpo('Death', { dur: 3.0, levanta: 1 }); stamina = Math.max(0, stamina - 15); toast('Correu de frente na parede e caiu!'); if (window.__dano) window.__dano(15, 'parede'); beep(90, .25, 'sine', .25); }
       else if (tipo === 'golpe') { corpo('HitRecieve', { vel: .9 }); vel.set(0, 0, 0); beep(150, .1, 'triangle', .15); }
@@ -4047,25 +4079,32 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     // ---- clarão do tiro
     const flash = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: .95, depthWrite: false })); flash.visible = false; scene.add(flash);
     const luz = new THREE.PointLight(0xffb347, 0, 6); scene.add(luz); let flashT = 0, bufT = null;
-    function somDisparo(forte, vol = 1) { if (!audio || vol < .03) return; try { const c = audio; if (!bufT) { const n = c.sampleRate * .35 | 0; bufT = c.createBuffer(1, n, c.sampleRate); const d = bufT.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5); }
-      const s = c.createBufferSource(); s.buffer = bufT; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = forte ? 2200 : 3000; const g2 = c.createGain(); g2.gain.value = (forte ? .55 : .45) * vol; s.connect(lp).connect(g2).connect(c.destination); s.start();
-      const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(forte ? 95 : 130, c.currentTime); o.frequency.exponentialRampToValueAtTime(38, c.currentTime + .12); og.gain.setValueAtTime(.4 * vol, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .15); o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .16); } catch (e) {} }
+    function somDisparo(qual, vol = 1) { const sm = (W[qual] && W[qual].som) || W.pistola.som; if (!audio || vol < .03) return; try { const c = audio; if (!bufT) { const n = c.sampleRate * .35 | 0; bufT = c.createBuffer(1, n, c.sampleRate); const d = bufT.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5); }
+      const s = c.createBufferSource(); s.buffer = bufT; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = sm[0]; const g2 = c.createGain(); g2.gain.value = sm[1] * vol; s.connect(lp).connect(g2).connect(c.destination); s.start();
+      const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(sm[2], c.currentTime); o.frequency.exponentialRampToValueAtTime(38, c.currentTime + .12); og.gain.setValueAtTime(.4 * vol, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .15); o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .16); } catch (e) {} }
     // TABELA DE AJUSTE (ilha): balas por pente, tempo de recarga (s), imprecisão em radianos (parado, andando, correndo, acúmulo por tiro) e coice da câmera
     const ILHA = { pente: { pistola: 15, metralhadora: 30 }, recarga: { pistola: 1.8, metralhadora: 2.4 }, S_PARADO: .003, S_DEVAGAR: .012, S_ANDAR: .02, S_CORRER: .045, S_AR: .085, S_TIRO: .012, S_VOLTA: 3.2, COICE: .012 };
+    for (const n in W) if (W[n].pente) { ILHA.pente[n] = W[n].pente; ILHA.recarga[n] = W[n].rec; }
     G.pente = 0; G.rec = 0; G.recDur = 1; G.sp = ILHA.S_PARADO; G.sr = 0; G.pn = 0;
     const clq = (f, d, v) => beep(f, d, 'square', v);
-    function recarrega() { if (!G.arma || G.rec > 0 || G.pente >= ILHA.pente[G.arma]) return; G.recDur = G.rec = ILHA.recarga[G.arma]; const d = G.recDur;
+    function recarrega() { if (!G.arma || !ILHA.pente[G.arma] || G.rec > 0 || G.pente >= ILHA.pente[G.arma]) return; G.recDur = G.rec = ILHA.recarga[G.arma]; const d = G.recDur;
       clq(700, .04, .08); setTimeout(() => clq(350, .06, .07), 90); setTimeout(() => { clq(420, .05, .09); clq(1150, .03, .06); }, d * 550); setTimeout(() => { clq(1500, .03, .07); setTimeout(() => clq(900, .05, .08), 110); }, d * 830); pintaMunI(); }
-    const espalha = () => (G.sp + G.sr) * (G.arma === 'metralhadora' ? 1.2 : 1);
+    const espalha = () => { const w = W[G.arma]; if (!w) return G.sp + G.sr; if (w.luneta && G.zoomOn) return Math.max(0, G.sp - ILHA.S_PARADO) * 1.2 + G.sr * .25;   /* sniper na luneta, parado: tiro exato */
+      return (G.sp + G.sr) * (w.esp || 1); };
     function atira() { if (!G.arma || !pode() || G.tombo > 0 || G.acao || G.nome === 'continencia') return false; if (G.cadencia > 0 || G.rec > 0) return false;
+      const w = W[G.arma]; if (!w) return false;
+      if (w.tipo === 'golpe') { G.cadencia = w.cad; G.recuo = 1; G.mira = .6; beep(190, .06, 'triangle', .06); setTimeout(() => { if (window.__golpe) window.__golpe('cassetete'); }, 90); return true; }
+      if (w.tipo === 'apito') { G.cadencia = w.cad; G.mira = 1.1; G.nApito = ((G.nApito || 0) + 1) % 1000; tocaApito(1); talk(cabo, '🎵 FIIIU!', 1.4); apitoEfeito(cabo); return true; }
       if (G.pente <= 0) { clq(2100, .025, .07); setTimeout(() => clq(1400, .02, .04), 35); G.cadencia = .3; recarrega(); return false; }
-      G.pente--; G.nTiro = ((G.nTiro || 0) + 1) % 1000; G.cadencia = G.arma === 'pistola' ? .28 : .1; G.mira = 1.6; G.recuo = 1; flashT = .05; somDisparo(G.arma === 'metralhadora'); window.__espalha = espalha(); if (window.__balistica) window.__balistica(RT.boca); window.__espalha = 0;
-      G.sr = Math.min(.08, G.sr + ILHA.S_TIRO); pitch = Math.max(-1.5, pitch - ILHA.COICE); G.pn += ILHA.COICE; if (G.pente === 0) setTimeout(recarrega, 380); pintaMunI(); return true; }
+      if (w.tipo === 'joga') { G.pente--; G.cadencia = w.cad; G.recuo = 1; G.mira = .8; G.semObj = .7; lanca(G.arma); if (G.pente === 0) setTimeout(recarrega, 900); pintaMunI(); return true; }
+      G.pente--; G.nTiro = ((G.nTiro || 0) + 1) % 1000; G.cadencia = w.cad; G.mira = 1.6; G.recuo = 1; flashT = .05; somDisparo(G.arma);
+      window.__alcance = w.alcance || 0; for (let k = 0; k < (w.chumbos || 1); k++) { window.__espalha = espalha() + (w.abre || 0); if (window.__balistica) window.__balistica(RT.boca); } window.__espalha = 0; window.__alcance = 0;
+      const co = ILHA.COICE * (w.coice || 1); G.sr = Math.min(.08, G.sr + ILHA.S_TIRO); pitch = Math.max(-1.5, pitch - co); G.pn += co; if (G.pente === 0) setTimeout(recarrega, 380); pintaMunI(); return true; }
     window.__espalhaAgora = () => G.arma ? espalha() : 0;
     // contador de balas embaixo da mira
     const munI = document.createElement('div'); munI.id = 'munIlha'; document.body.appendChild(munI);
     { const s2 = document.createElement('style'); s2.textContent = `#munIlha{position:fixed;left:50%;top:calc(42% + 44px);transform:translateX(-50%);z-index:3;pointer-events:none;display:none;font:900 18px var(--body);color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;text-align:center}#munIlha small{display:block;font:700 11px var(--body);opacity:.85}`; document.head.appendChild(s2); }
-    function pintaMunI() { munI.innerHTML = G.rec > 0 ? 'recarregando…' : `${G.pente} / ${G.arma ? ILHA.pente[G.arma] : 0}<small>${matchMedia('(pointer: coarse)').matches ? '' : 'R recarrega'}</small>`; }
+    function pintaMunI() { munI.innerHTML = G.rec > 0 ? 'recarregando…' : `${G.pente} / ${G.arma ? ILHA.pente[G.arma] : 0}<small>${matchMedia('(pointer: coarse)').matches ? '' : 'R recarrega' + (G.arma === 'sniper' ? ' · Z aproxima' : '')}</small>`; }
     addEventListener('keydown', e => { if (e.code === 'KeyR' && G.arma && pode() && !(e.target && e.target.closest && e.target.closest('input,textarea'))) recarrega(); });
     // ---- menu na tela
     const st = document.createElement('style'); st.textContent = `
@@ -4083,7 +4122,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     document.head.appendChild(st);
     const bts = document.getElementById('hudBts'), bG = document.createElement('button'); bG.type = 'button'; bG.className = 'bGesto'; bG.title = 'Gestos e armas'; bG.setAttribute('aria-label', 'Gestos e armas'); bG.textContent = '🙋'; if (bts) bts.insertBefore(bG, bts.firstChild);
     const menu = document.createElement('div'); menu.id = 'gestosMenu';
-    const OP = [['acenar', '👋', 'Acenar', 1], ['continencia', '🎖️', 'Continência', 2], ['apontar', '👉', 'Apontar', 3], ['soco', '👊', 'Soco', 4], ['chute', '🦵', 'Chute', 5], ['pistola', '🔫', 'Pistola', 6], ['metralhadora', '💥', 'Metralh.', 7], ['guardar', '✋', 'Guardar', 0]];
+    const OP = [['acenar', '👋', 'Acenar', 1], ['continencia', '🎖️', 'Continência', 2], ['apontar', '👉', 'Apontar', 3], ['soco', '👊', 'Soco', 4], ['chute', '🦵', 'Chute', 5], ...LISTA.slice(1).map(n => [n, W[n].ico, W[n].nome, W[n].tecla == null ? '' : W[n].tecla]), ['guardar', '✋', 'Guardar', 0]];
     menu.innerHTML = '<div class="tt">GESTOS</div><div class="gr">' + OP.slice(0, 5).map(o => `<button type="button" data-g="${o[0]}"><b>${o[1]}</b>${o[2]}<kbd>${o[3]}</kbd></button>`).join('') + '</div><div class="tt">ARMA</div><div class="gr">' + OP.slice(5).map(o => `<button type="button" data-g="${o[0]}"><b>${o[1]}</b>${o[2]}<kbd>${o[3]}</kbd></button>`).join('') + '</div>';
     document.body.appendChild(menu);
     /* botão AGACHAR (só em tela de toque): liga/desliga, ao lado do ATIRAR */
@@ -4096,7 +4135,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     menu.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) gesto(b.dataset.g); });
     const solta = () => { G.apertando = false; };
     btT.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); G.apertando = true; atira(); }); btT.addEventListener('pointerup', solta); btT.addEventListener('pointerleave', solta); btT.addEventListener('pointercancel', solta);
-    const TECLA = { Digit1: 'acenar', Digit2: 'continencia', Digit3: 'apontar', Digit4: 'soco', Digit5: 'chute', Digit6: 'pistola', Digit7: 'metralhadora', Digit0: 'guardar', Numpad1: 'acenar', Numpad2: 'continencia', Numpad3: 'apontar', Numpad4: 'soco', Numpad5: 'chute', Numpad6: 'pistola', Numpad7: 'metralhadora', Numpad0: 'guardar' };
+    const TECLA = { Digit1: 'acenar', Digit2: 'continencia', Digit3: 'apontar', Digit4: 'soco', Digit5: 'chute', Digit6: 'pistola', Digit7: 'metralhadora', Digit8: 'espingarda', Digit9: 'sniper', Digit0: 'guardar', Numpad1: 'acenar', Numpad2: 'continencia', Numpad3: 'apontar', Numpad4: 'soco', Numpad5: 'chute', Numpad6: 'pistola', Numpad7: 'metralhadora', Numpad8: 'espingarda', Numpad9: 'sniper', Numpad0: 'guardar' };
     addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (TECLA[e.code]) gesto(TECLA[e.code]); else if (e.code === 'KeyF' && !e.repeat) { G.apertando = true; atira(); } });
     addEventListener('keyup', e => { if (e.code === 'KeyF') G.apertando = false; });
     // ---- pulo (Espaço) e agachar (C) na ilha, com gravidade como no Stand
@@ -4121,29 +4160,87 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       const off = PU.base + PU.y - .4 * PU.ag; cabo.position.y += off - PU.aplicado; PU.aplicado = off; });
     window.__pulo = PU;
     /* mousedown/mouseup (e não pointerdown) porque, com o botão esquerdo já apertado girando a tela, o navegador não manda pointerdown do direito */
-    canvas.addEventListener('mousedown', e => { if (e.button === 2 && G.arma) { G.apertando = true; atira(); } });
-    addEventListener('mouseup', e => { if (e.button === 2) G.apertando = false; }); addEventListener('blur', () => { G.apertando = false; });
+    canvas.addEventListener('mousedown', e => { if (e.button === 2 && (pode() || menu.style.display === 'flex')) bG.onclick(); });   /* botão direito abre/fecha o menu de gestos e armas (como o G) */
+    addEventListener('blur', () => { G.apertando = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());   /* botão direito atira, sem abrir o menu do navegador */
     /* MOUSE PRESO NA ILHA (computador): o 1º clique na tela prende o mouse; aí mexer o mouse gira a câmera (sem apertar nada) e o botão esquerdo atira.
        Esc solta o mouse; ele também se solta sozinho quando abre conversa, menu de missão, ranking etc. (aí é só clicar na tela de novo) */
     { const MS = { sx: .0024, sy: .002 };   /* sensibilidade: giro para os lados e para cima/baixo */
       const tela = () => !matchMedia('(pointer: coarse)').matches && pode() && phase !== 6 && !document.body.classList.contains('enl-alinha') && menu.style.display !== 'flex';   /* menu de gestos aberto: mouse solto para clicar */
       const preso = () => document.pointerLockElement === canvas;
-      const dica = document.createElement('div'); dica.id = 'dicaMouse'; dica.textContent = '🖱️ Clique na tela para mirar com o mouse · Esc solta · G abre gestos e armas'; document.body.appendChild(dica);
+      const dica = document.createElement('div'); dica.id = 'dicaMouse'; dica.textContent = '🖱️ Clique na tela para mirar com o mouse · Esc solta · botão direito ou G: gestos e armas'; document.body.appendChild(dica);
       { const s3 = document.createElement('style'); s3.textContent = '#dicaMouse{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:3;pointer-events:none;display:none;font:700 13px var(--body);color:#fff;background:rgba(13,34,71,.7);padding:5px 12px;border-radius:8px;white-space:nowrap}'; document.head.appendChild(s3); }
       canvas.addEventListener('mousedown', e => { if (e.button !== 0) return;
         if (!preso()) { if (tela()) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} } return; }
         if (G.arma) { G.apertando = true; atira(); } });
       addEventListener('mouseup', e => { if (e.button === 0) G.apertando = false; });
-      document.addEventListener('mousemove', e => { if (!preso()) return; yaw -= e.movementX * MS.sx; pitch = Math.min(1.15, Math.max(-1.5, pitch + e.movementY * MS.sy)); });
+      document.addEventListener('mousemove', e => { if (!preso()) return; const zk = window.__zoomK || 1; yaw -= e.movementX * MS.sx * zk; pitch = Math.min(1.15, Math.max(-1.5, pitch + e.movementY * MS.sy * zk)); });
       ATU.push(() => { const ok = tela(); if (preso() && !ok) document.exitPointerLock(); dica.style.display = ok && !preso() ? 'block' : 'none'; });
       addEventListener('keydown', e => { if (e.code !== 'KeyG' || e.repeat || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (!pode() && menu.style.display !== 'flex') return; bG.onclick(); });   /* G abre o menu de gestos e armas (e solta o mouse) */
       window.__mousePreso = preso; }
+    /* ---- luneta do sniper (tecla Z ou botão 🔭 no celular): tela preta em volta, cruz fina, zoom 3x */
+    const lun = document.createElement('div'); lun.id = 'luneta'; lun.innerHTML = '<i></i><b></b><em></em>'; document.body.appendChild(lun); const lunX = lun.querySelector('em');
+    { const s4 = document.createElement('style'); s4.textContent = `#luneta{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;background:radial-gradient(circle at 50% 42%,transparent 0,transparent 36vmin,#000 36.4vmin)}
+      #luneta:before{content:'';position:absolute;left:0;right:0;top:42%;height:2px;margin-top:-1px;background:rgba(0,0,0,.85)}#luneta:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:rgba(0,0,0,.85)}
+      #luneta em{position:absolute;left:50%;top:calc(42% + 28vmin);transform:translateX(-50%);font:900 20px var(--body);font-style:normal;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}#luneta b{position:absolute;left:50%;top:42%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 3px #000}
+      #luneta i{position:absolute;left:50%;top:42%;width:72vmin;height:72vmin;margin:-36vmin 0 0 -36vmin;border-radius:50%;box-shadow:inset 0 0 40px 10px rgba(0,0,0,.75)}
+      #btLun{position:fixed;right:16px;bottom:calc(min(230px,42vw) / 2.3 + 180px);z-index:3;width:64px;height:64px;border-radius:50%;border:3px solid #9fd0ff;background:rgba(15,40,80,.85);color:#fff;font:900 10px var(--body);display:none;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}#btLun b{display:block;font-size:24px;line-height:1}#btLun.on{background:#2f7de1;border-color:#fff}
+      body.tiro-fps #btLun,body.enl-alinha #btLun{display:none!important}`; document.head.appendChild(s4); }
+    const btL = document.createElement('button'); btL.id = 'btLun'; btL.type = 'button'; btL.innerHTML = '<b>🔭</b>LUNETA'; document.body.appendChild(btL);
+    btL.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.arma === 'sniper') { G.zoom = ((G.zoom || 0) + 1) % (W.sniper.luneta.length + 1); beep(G.zoom ? 700 + G.zoom * 150 : 400, .04, 'square', .04); } });
+    addEventListener('keydown', e => { if (e.code !== 'KeyZ' || e.repeat || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (G.arma === 'sniper' && pode()) { G.zoom = ((G.zoom || 0) + 1) % (W.sniper.luneta.length + 1); beep(G.zoom ? 700 + G.zoom * 150 : 400, .04, 'square', .04); } });
+    /* roda do mouse troca de arma (na ordem do menu) */
+    { let rodaT = 0; addEventListener('wheel', e => { if (!(e.target === canvas || document.pointerLockElement === canvas) || !pode() || G.tombo > 0) return; const agora = performance.now(); if (agora - rodaT < 140) return; rodaT = agora;
+        const L = LISTA.slice(1), i = L.indexOf(G.arma), k = i < 0 ? (e.deltaY > 0 ? 0 : L.length - 1) : (i + (e.deltaY > 0 ? 1 : -1) + L.length) % L.length; gesto(L[k]); }, { passive: true }); }
+    /* ---- apito: som curto gerado aqui (trinado de apito); quem está perto responde */
+    function tocaApito(vol) { if (!audio || vol < .03) return; try { const c = audio, t0 = c.currentTime, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g2 = c.createGain(), o2 = c.createOscillator(), g3 = c.createGain();
+        o.type = 'sine'; o.frequency.value = 2950; lfo.frequency.value = 28; lg.gain.value = 170; lfo.connect(lg).connect(o.frequency); o2.type = 'sine'; o2.frequency.value = 5900; g3.gain.value = .12; o2.connect(g3).connect(g2);
+        g2.gain.setValueAtTime(0, t0); g2.gain.linearRampToValueAtTime(.32 * vol, t0 + .03); g2.gain.setValueAtTime(.32 * vol, t0 + .62); g2.gain.exponentialRampToValueAtTime(.001, t0 + .8);
+        o.connect(g2).connect(c.destination); for (const x of [o, lfo, o2]) { x.start(t0); x.stop(t0 + .82); } } catch (e) {} }
+    const FAP = ['Pronto!', 'Às ordens!', 'Já tô indo!', 'Que foi, que foi?', 'Presente!', 'Sim, senhor!', 'Calma, já entendi!', 'Opa! Apito de quem?', 'Formar? Agora?', 'Tô de serviço, tô de serviço!'];
+    function apitoEfeito(q) { const P = q.position, L = []; for (const h of HUMANS) { if (h === cabo || h === q || h.userData.remoto || !h.visible || !h.parent || h.userData.desmaiado) continue; const p = h.getWorldPosition(new THREE.Vector3()), d = Math.hypot(p.x - P.x, p.z - P.z); if (d < 18) L.push([d, h]); }
+      L.sort((a, b) => a[0] - b[0]).slice(0, 4).forEach(([, h], i) => setTimeout(() => talk(h, FAP[Math.random() * FAP.length | 0], 2.5), 300 + i * 250)); }
+    window.__apitoOutro = g => { const d = Math.hypot(g.position.x - cabo.position.x, g.position.z - cabo.position.z); tocaApito(Math.min(1, 14 / Math.max(14, d)) * (d < 120 ? 1 : 0)); talk(g, '🎵 FIIIU!', 1.4); apitoEfeito(g); };
+    /* ---- granadas: saem da mão na direção da mira, quicam no chão e nas paredes. Explosão em 2,6 s; a de fumaça solta fumaça por ~14 s */
+    const GRN = [], SMK = [], rcG = new THREE.Raycaster(), NDCm = new THREE.Vector2(0, .16), RAIO = 6.5;
+    const texF = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+    const pisoEm = (x, z, y) => Y0 + (window.__chaoExtra ? window.__chaoExtra(x, z, Math.max(0, y - Y0)) : 0);
+    function soltaGranada(tipo, p, v, meu) { const o = W[tipo].modelo.clone(); o.position.copy(p); scene.add(o); GRN.push({ tipo, o, v: v.clone(), t: 0, meu }); }
+    function lanca(tipo) { const hb = OSSO('R_Hand'), p = hb ? hb.getWorldPosition(new THREE.Vector3()) : cabo.position.clone().add(new THREE.Vector3(0, 1.5, 0)); rcG.setFromCamera(NDCm, camera);
+      const v = rcG.ray.direction.clone().multiplyScalar(14).add(new THREE.Vector3(vel.x * .5, 5, vel.z * .5)); soltaGranada(tipo, p, v, true); beep(520, .05, 'triangle', .05);
+      G.gN = ((G.gN || 0) + 1) % 1000; G.gS = [tipo === 'granada' ? 2 : 1, p.x, p.y - Y0, p.z, v.x, v.y, v.z].map(n => Math.round(n * 100) / 100).join(','); }
+    window.__granadaOutro = s => { const a = s.split(',').map(Number); if (a.length !== 7 || a.some(n => !isFinite(n))) return; if (Math.hypot(a[1] - cabo.position.x, a[3] - cabo.position.z) > 250) return;
+      soltaGranada(a[0] === 2 ? 'granada' : 'fumaca', new THREE.Vector3(a[1], a[2] + Y0, a[3]), new THREE.Vector3(a[4], Math.min(30, a[5]), a[6]), false); };
+    let bufE = null; const ruido = () => { if (!bufE) { const c = audio, n = c.sampleRate * 1.4 | 0; bufE = c.createBuffer(1, n, c.sampleRate); const d = bufE.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); } return bufE; };
+    const volDe = (p, ref, max) => { const d = Math.hypot(p.x - cabo.position.x, p.z - cabo.position.z); return d > max ? 0 : Math.min(1, ref / Math.max(ref, d)); };
+    function somExplosao(vol) { if (!audio || vol < .03) return; try { const c = audio, s = c.createBufferSource(); s.buffer = ruido(); const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; const g2 = c.createGain(); g2.gain.value = 1.2 * vol; s.connect(lp).connect(g2).connect(c.destination); s.start();
+        const o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(70, c.currentTime); o.frequency.exponentialRampToValueAtTime(24, c.currentTime + .5); og.gain.setValueAtTime(.8 * vol, c.currentTime); og.gain.exponentialRampToValueAtTime(.001, c.currentTime + .6); o.connect(og).connect(c.destination); o.start(); o.stop(c.currentTime + .62); } catch (e) {} }
+    function chiado(vol) { if (!audio || vol < .03) return; try { const c = audio, s = c.createBufferSource(); s.buffer = ruido(); s.playbackRate.value = .6; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500; const g2 = c.createGain(); g2.gain.value = .3 * vol; s.connect(hp).connect(g2).connect(c.destination); s.start(); } catch (e) {} }
+    const nuvem = (p, cor, n, o) => { for (let j = 0; j < n; j++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texF, color: cor, transparent: true, depthWrite: false, opacity: 0, fog: false, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending })); sp.position.copy(p).add(new THREE.Vector3((Math.random() - .5) * .6, o.y0 || .3, (Math.random() - .5) * .6)); scene.add(sp);
+        const a = Math.random() * 6.28, r = o.r * (.4 + Math.random() * .6); SMK.push({ sp, t: 0, vida: o.vida * (.8 + Math.random() * .4), s0: o.s0, s1: o.s1 * (.8 + Math.random() * .4), op: o.op, v: new THREE.Vector3(Math.cos(a) * r, o.up * (.6 + Math.random() * .8), Math.sin(a) * r) }); } };
+    const luzE = new THREE.PointLight(0xffa040, 0, 30); scene.add(luzE); let luzT = 0; window.__granadas = { GRN, SMK };
+    function explode(p, meu) { luzE.position.copy(p); luzE.position.y += 1; luzT = .35; nuvem(p, 0xffa23a, 7, { add: 1, r: 4, up: 2, vida: .45, s0: 1, s1: 5.5, op: 1 }); nuvem(p, 0x3a3630, 9, { r: 2, up: 1.6, vida: 2.8, s0: 1.5, s1: 4.5, op: .8 }); somExplosao(volDe(p, 15, 220));
+      if (!meu) return;   /* quem jogou é quem calcula o dano (inclusive nos outros jogadores online) */
+      if (window.__alvosPessoas && window.__acerta) for (const g of window.__alvosPessoas()) { const dd = g.getWorldPosition(new THREE.Vector3()).distanceTo(p); if (dd < RAIO) window.__acerta(g, 12 + 88 * (1 - dd / RAIO), 'granada'); }
+      const ds = cabo.position.distanceTo(p); if (ds < RAIO && window.__dano) window.__dano((12 + 88 * (1 - ds / RAIO)) * .7, 'granada'); }
+    ATU.push(dt => { luzT -= dt; luzE.intensity = luzT > 0 ? 9 * luzT / .35 : 0;
+      for (let i = GRN.length - 1; i >= 0; i--) { const g = GRN[i], o = g.o; g.t += dt;
+        if (!g.parou) { g.v.y -= 15 * dt; const nx = o.position.x + g.v.x * dt, nz = o.position.z + g.v.z * dt; if (blocked(nx, nz)) { g.v.x *= -.35; g.v.z *= -.35; } else { o.position.x = nx; o.position.z = nz; }
+          o.position.y += g.v.y * dt; const ch = pisoEm(o.position.x, o.position.z, o.position.y) + .04;
+          if (o.position.y <= ch) { o.position.y = ch; if (g.v.y < -2) { g.v.y *= -.32; g.v.x *= .55; g.v.z *= .55; const vb = volDe(o.position, 8, 40); if (vb) beep(320, .03, 'square', .03 * vb); } else { g.v.set(0, 0, 0); g.parou = true; } }
+          if (!g.parou) { o.rotation.x += dt * 8; o.rotation.z += dt * 5; } }
+        if (g.tipo === 'granada' && g.t >= 2.6) { explode(o.position.clone(), g.meu); scene.remove(o); GRN.splice(i, 1); continue; }
+        if (g.tipo === 'fumaca' && g.t >= 1.6) { if (!g.fumou) { g.fumou = 1; chiado(volDe(o.position, 10, 60)); }
+          if (g.t < 15 && (g.em = (g.em || 0) - dt) <= 0) { g.em = .16; nuvem(o.position, 0xd9dcdf, 2, { r: 1.6, up: .5, vida: 7.5, s0: 1, s1: 7, op: .93 }); }
+          if (g.t > 17) { scene.remove(o); GRN.splice(i, 1); } } }
+      for (let i = SMK.length - 1; i >= 0; i--) { const q = SMK[i]; q.t += dt; const k = q.t / q.vida; if (k >= 1) { scene.remove(q.sp); q.sp.material.dispose(); SMK.splice(i, 1); continue; }
+        q.sp.position.addScaledVector(q.v, dt); q.v.multiplyScalar(1 - dt * .8); q.sp.scale.setScalar(q.s0 + (q.s1 - q.s0) * Math.sqrt(k)); q.sp.material.opacity = q.op * Math.min(1, q.t / .35) * (1 - k * k); } });
     /* põe a arma na mão do boneco h (o Cabo ou um jogador online): w = peso da pose, rf = recarga (0 a 1), sw = balanço ao girar */
     function posaArma(h, arma, A, w, mirando, recuo, rf, sw, tt) { DONO = h; try {
-        if (arma === 'pistola') { const hb = OSSO('R_Hand'); if (!hb) return;
-          poseBraco(mirando ? 'Idle_Gun_Pointing' : 'Idle_Gun', tt, w, ['R_UpperArm', 'R_Forearm', 'R_Hand']);
-          if (recuo > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, .35 * recuo)); }
+        if (W[arma].pose !== 'duas') { const hb = OSSO('R_Hand'); if (!hb) return;
+          if (arma === 'apito' && mirando) { const hd = OSSO('Head'); if (hd) { hd.updateWorldMatrix(true, false); ik('R', h.localToWorld(h.worldToLocal(hd.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-.02, -.07, .15))), w); } }   /* apitando: mão na boca */
+          else poseBraco(mirando ? 'Idle_Gun_Pointing' : 'Idle_Gun', tt, w, ['R_UpperArm', 'R_Forearm', 'R_Hand']);
+          if (recuo > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, (arma === 'cassetete' ? 1.4 : W[arma].tipo === 'joga' ? 1.6 : .35) * recuo)); }   /* coice, pancada ou arremesso */
           if (Math.abs(sw) > .002) hb.quaternion.multiply(qz.setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw));
           if (rf > 0) { const fb = OSSO('R_Forearm'); if (fb) fb.quaternion.multiply(qz.setFromAxisAngle(EZ, -.8 * rf)); }   /* recarga: arma desce e volta */
           fecha('R', w); h.updateMatrixWorld(true); hb.getWorldQuaternion(A.quaternion); hb.getWorldPosition(A.position); A.position.add(AJP.pos.clone().applyQuaternion(A.quaternion)); A.quaternion.multiply(AJP.rot); }
@@ -4152,22 +4249,22 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
           const dirL = mirando ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(.28, -.42, 1).normalize(), upL = new THREE.Vector3(0, 1, 0); upL.addScaledVector(dirL, -upL.dot(dirL)).normalize();
           const orig = mirando ? new THREE.Vector3(-.11, 1.45, .33) : new THREE.Vector3(-.12, 1.05, .24); orig.addScaledVector(dirL, -.05 * recuo); orig.y -= .25 * rf;
           eixoZ.crossVectors(dirL, upL); mtx.makeBasis(dirL, upL, eixoZ); A.quaternion.setFromRotationMatrix(mtx).premultiply(h.getWorldQuaternion(gq)); A.position.copy(h.localToWorld(orig.clone()));
-          A.updateMatrixWorld(true); const mR = A.localToWorld(new THREE.Vector3(-.07, -.035, -.03)), mL = A.localToWorld(PTS.metralhadora.guarda.clone().add(new THREE.Vector3(-.05, -.04, .02)));
+          A.updateMatrixWorld(true); const mR = A.localToWorld(new THREE.Vector3(-.07, -.035, -.03)), mL = A.localToWorld(PTS[arma].guarda.clone().add(new THREE.Vector3(-.05, -.04, .02)));
           ik('R', mR, w); ik('L', mL, w); fecha('R', w); fecha('L', w * .8);
           const hR = OSSO('R_Hand'), dR = OSSO('R_Finger2'), hL = OSSO('L_Hand'), dL = OSSO('L_Finger2'), fwd = new THREE.Vector3().copy(dirL).applyQuaternion(h.getWorldQuaternion(gq));
           if (w > .5) { if (hR && dR) aponta(hR, dR, fwd); if (hL && dL) aponta(hL, dL, fwd.clone().add(new THREE.Vector3(0, -.3, 0)).normalize()); } }
         A.updateMatrixWorld(true); } finally { DONO = cabo; } }
     /* o que vai pela rede: 0 sem arma, 1 pistola, 2 metralhadora; mirando; nº do último tiro */
-    window.__armaEstado = () => { const ok = G.arma && pode() && G.pesoArma > .3; return { a: ok ? (G.arma === 'pistola' ? 1 : 2) : 0, am: ok && G.mira > 0 ? 1 : 0, tn: G.nTiro || 0 }; };
+    window.__armaEstado = () => { const ok = G.arma && pode() && G.pesoArma > .3; return { a: ok ? Math.max(0, LISTA.indexOf(G.arma)) : 0, am: ok && G.mira > 0 ? 1 : 0, tn: G.nTiro || 0, gn: G.gN || 0, gs: G.gS || '', ap: G.nApito || 0 }; };
     /* jogadores online com arma na mão (depois que todos os bonecos já receberam a pose do quadro) */
     const ARMR = new Map();
     window.__posApply = dt => { const P = cabo.position;
       for (const [g, S] of ARMR) if (!g.parent) { for (const k in S.o) scene.remove(S.o[k]); scene.remove(S.fl); ARMR.delete(g); }
       for (const g of HUMANS) { const u = g.userData; if (!u.remoto) continue; let S = ARMR.get(g);
-        const quer = g.visible && g.parent && u.model && u.armaR ? (u.armaR === 1 ? 'pistola' : 'metralhadora') : null;
+        const quer = g.visible && g.parent && u.model && u.armaR ? LISTA[u.armaR] || null : null;
         if (!S) { if (!quer || !ARMAS[quer]) continue; const fl = new THREE.Mesh(flash.geometry, flash.material); fl.visible = false; scene.add(fl); S = { o: {}, w: 0, nome: quer, fl, ft: 0, rc: 0 }; ARMR.set(g, S); }
         if (quer) S.nome = quer; S.w += ((quer ? 1 : 0) - S.w) * Math.min(1, dt * 8); S.ft -= dt; S.rc = Math.max(0, S.rc - dt * 9);
-        if (u.tiroR) { u.tiroR = 0; if (quer) { S.ft = .05; S.rc = 1; const d = Math.hypot(g.position.x - P.x, g.position.z - P.z); somDisparo(quer === 'metralhadora', Math.min(1, 12 / Math.max(12, d)) * (d < 90 ? 1 : 0)); } }
+        if (u.tiroR) { u.tiroR = 0; if (quer && W[quer].tipo === 'fogo') { S.ft = .05; S.rc = 1; const d = Math.hypot(g.position.x - P.x, g.position.z - P.z); somDisparo(quer, Math.min(1, 12 / Math.max(12, d)) * (d < 90 ? 1 : 0)); } }
         for (const k in ARMAS) { if (!S.o[k] && k === S.nome && ARMAS[k]) { S.o[k] = ARMAS[k].clone(); scene.add(S.o[k]); } if (S.o[k]) S.o[k].visible = k === S.nome && S.w > .3 && !!g.visible; }
         const A = S.o[S.nome]; if (A && A.visible) { posaArma(g, S.nome, A, S.w, !!u.miraR, S.rc, 0, 0, performance.now() / 1000 + (u.t || 0)); }
         S.fl.visible = S.ft > 0 && !!(A && A.visible); if (S.fl.visible) { S.fl.position.copy(PTS[S.nome].boca); A.localToWorld(S.fl.position); S.fl.scale.setScalar(S.nome === 'metralhadora' ? 1.4 : 1); } } };
@@ -4175,10 +4272,10 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     const RT = { boca: new THREE.Vector3() }, AJP = { pos: new THREE.Vector3(.075, .03, -.005), rot: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)) };
     const mtx = new THREE.Matrix4(), base = new THREE.Vector3(), eixoX = new THREE.Vector3(), eixoY = new THREE.Vector3(), eixoZ = new THREE.Vector3();
     window.__gestoPose = (dt, speed) => { const u = cabo.userData; if (!u.model) return; const ok = pode();
-      G.cool -= dt; G.cadencia -= dt; G.tombo = Math.max(0, G.tombo - dt); G.mira = Math.max(0, G.mira - dt); G.recuo = Math.max(0, G.recuo - dt * 9); flashT -= dt;
+      G.cool -= dt; G.cadencia -= dt; G.semObj = Math.max(0, (G.semObj || 0) - dt); G.tombo = Math.max(0, G.tombo - dt); G.mira = Math.max(0, G.mira - dt); G.recuo = Math.max(0, G.recuo - dt * 9); flashT -= dt;
       if (G.rec > 0 && (G.rec -= dt) <= 0) { G.rec = 0; if (G.arma) G.pente = ILHA.pente[G.arma]; pintaMunI(); }
       { const v = Math.hypot(vel.x, vel.z), pu = window.__pulo, alvo = pu && !pu.chao ? ILHA.S_AR : v < .4 || window.__agachado ? ILHA.S_PARADO : v < 2.6 ? ILHA.S_DEVAGAR : v < 5.4 ? ILHA.S_ANDAR : ILHA.S_CORRER; G.sp += (alvo - G.sp) * Math.min(1, dt * 10); G.sr *= Math.exp(-ILHA.S_VOLTA * dt);
-        const vt = G.pn * Math.min(1, dt * 6); pitch += vt; G.pn -= vt; munI.style.display = G.arma && ok ? 'block' : 'none'; }
+        const vt = G.pn * Math.min(1, dt * 6); pitch += vt; G.pn -= vt; munI.style.display = G.arma && ok && ILHA.pente[G.arma] ? 'block' : 'none'; }
       if (!ok && (G.acao || G.nome === 'continencia')) { if (G.acao) G.acao.stop(); G.acao = null; G.nome = ''; u.gw = 0; window.__travaMov = false; }
       if (G.arma && [8, 9].includes(phase)) { G.arma = null; marca(); }
       // corpo inteiro
@@ -4199,8 +4296,12 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       { const dy = Math.atan2(Math.sin(yaw - (G.yawAnt ?? yaw)), Math.cos(yaw - (G.yawAnt ?? yaw))); G.yawAnt = yaw; G.sw = (G.sw || 0) + (Math.max(-.35, Math.min(.35, -dy / Math.max(dt, .001) * .06)) - (G.sw || 0)) * Math.min(1, dt * 8); }
       // arma
       const temArma = G.arma && ok && G.tombo <= 0 && G.nome !== 'continencia' && !G.acao; G.pesoArma += ((temArma ? 1 : 0) - G.pesoArma) * Math.min(1, dt * 8);
-      for (const k in ARMAS) ARMAS[k].visible = !!G.arma && ok && k === G.arma && G.pesoArma > .3;
-      if (G.apertando && G.arma === 'metralhadora') atira();
+      for (const k in ARMAS) ARMAS[k].visible = !!G.arma && ok && k === G.arma && G.pesoArma > .3 && !(G.semObj > 0) && !G.zoomOn;
+      { const nv = G.arma === 'sniper' && ok && G.rec <= 0 && G.pesoArma > .5 ? (G.zoom || 0) : 0, quer = nv > 0;   /* luneta do sniper: nível 0 (sem), 1, 2, 3 = W.sniper.luneta */
+        if (nv !== (G.zoomNv || 0)) { if (!G.zoomNv) G.fov0 = camera.fov; G.zoomNv = nv; G.zoomOn = quer; const fz = quer ? W.sniper.luneta[nv - 1] : 1; camera.fov = G.fov0 / fz; camera.updateProjectionMatrix();
+          lun.style.display = quer ? 'block' : 'none'; lunX.textContent = fz + 'x'; if (u.model) u.model.visible = !quer; for (const t of tags) if (t.obj === cabo) t.e.style.visibility = quer ? 'hidden' : ''; window.__zoomK = 1 / fz; }
+        if (G.arma !== 'sniper') G.zoom = 0; btL.style.display = G.arma === 'sniper' && ok && matchMedia('(pointer: coarse)').matches ? 'block' : 'none'; btL.classList.toggle('on', !!G.zoom); { const tx = G.zoom ? W.sniper.luneta[G.zoom - 1] + 'x' : 'LUNETA'; if (btL.dataset.t !== tx) { btL.dataset.t = tx; btL.innerHTML = '<b>🔭</b>' + tx; } } }
+      if (G.apertando && W[G.arma] && W[G.arma].auto) atira();
       if (G.arma && ok && G.mira > 0 && speed < .4) { let d = yaw - cabo.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); cabo.rotation.y += d * Math.min(1, dt * 10); }
       const A = G.arma && ARMAS[G.arma];
       if (A && A.visible) { posaArma(cabo, G.arma, A, G.pesoArma, G.mira > 0, G.recuo, G.rec > 0 ? Math.sin(Math.PI * (1 - G.rec / G.recDur)) : 0, G.sw || 0, performance.now() / 1000); RT.boca.copy(PTS[G.arma].boca); A.localToWorld(RT.boca); }
@@ -4218,7 +4319,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       'Chama a enfermaria!', 'Eu me rendo, eu me rendo!', 'Tô sem colete!', 'Larga isso, homem!', 'Ninguém me paga pra isso!', 'Valei-me, Nossa Senhora!'];
     const sacola = {}, sorteia = (nome, lista) => { if (!sacola[nome] || !sacola[nome].length) { sacola[nome] = lista.slice().sort(() => Math.random() - .5); } return sacola[nome].pop(); };
     window.__preApply = dt => { const ag = performance.now() / 1000;
-      if (G.arma && pode() && G.pesoArma > .5) { const P = cabo.position, f = cabo.rotation.y, fx = Math.sin(f), fz = Math.cos(f), alc = G.mira > 0 ? 16 : 11, cone = G.mira > 0 ? .34 : .26;
+      if (G.arma && W[G.arma] && W[G.arma].tipo === 'fogo' && pode() && G.pesoArma > .5) { const P = cabo.position, f = cabo.rotation.y, fx = Math.sin(f), fz = Math.cos(f), alc = G.mira > 0 ? 16 : 11, cone = G.mira > 0 ? .34 : .26;
         for (const h of HUMANS) { if (h === cabo || h.userData.remoto || !h.visible || !h.parent || !h.userData.shL) continue; const p = h.getWorldPosition(v1), dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > alc || d < .3) continue;
           const ang = Math.acos(Math.max(-1, Math.min(1, (dx * fx + dz * fz) / d))); if (ang > cone + .6 / d) continue; const m2 = medo.get(h) || { ate: 0, fala: 0 }; m2.ate = ag + 2.2;
           const tiro = G.mira > 0; if (ag > m2.fala || (tiro && !m2.panico)) { m2.fala = ag + 7; m2.panico = tiro; talk(h, tiro ? sorteia('p', PANICO) : sorteia('r', RISO), 2.4); } medo.set(h, m2); } }
@@ -4283,7 +4384,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       .ctrlJ .tc{display:flex;gap:3px;flex-shrink:0;min-width:118px;justify-content:flex-end}
       .ctrlJ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:5px;background:linear-gradient(#fdfdfb,#d9d6cc);color:#14223e;font:800 12px var(--body);border:1px solid #9a968a;box-shadow:0 2px 0 #77736a}
       .ctrlJ .cel{font-size:14px;line-height:1.5}@media (max-width:560px){.ctrlJ .gr{grid-template-columns:1fr}.ctrlJ .tc{min-width:104px}}`; document.head.appendChild(st); }
-    const CTRL = (() => { const K = t => `<kbd>${t}</kbd>`, L = [[K('W') + K('A') + K('S') + K('D'), 'Andar'], [K('Shift'), 'Correr'], [K('Caps Lock'), 'Andar devagar'], [K('C'), 'Agachar'], [K('Espaço'), 'Pular'], [K('🖱 esq.') + K('F'), 'Atirar'], [K('R'), 'Recarregar'], [K('G') + K('1') + K('…') + K('7'), 'Gestos e armas'], [K('🖱 clique'), 'Prende o mouse (Esc solta)'], [K('Tab'), 'Placar online']];
+    const CTRL = (() => { const K = t => `<kbd>${t}</kbd>`, L = [[K('W') + K('A') + K('S') + K('D'), 'Andar'], [K('Shift'), 'Correr'], [K('Caps Lock'), 'Andar devagar'], [K('C'), 'Agachar'], [K('Espaço'), 'Pular'], [K('🖱 esq.') + K('F'), 'Atirar'], [K('R'), 'Recarregar'], [K('🖱 dir.') + K('G'), 'Gestos e armas'], [K('🖱 roda'), 'Trocar de arma'], [K('Z'), 'Luneta do sniper'], [K('🖱 clique'), 'Prende o mouse (Esc solta)'], [K('Tab'), 'Placar online']];
       const pc = `<div class="gr">${L.map(([t, n]) => `<div class="it"><span class="tc">${t}</span>${n}</div>`).join('')}</div>`;
       const cel = '<div class="cel">👈 <b>Lado esquerdo da tela:</b> arraste para andar (até o fim para correr).<br>👉 <b>Lado direito:</b> arraste para olhar. Os botões na tela atiram, agacham e abrem gestos, chat e mapa.</div>';
       return `<div class="ctrlJ"><h4>Controles do jogo</h4>${matchMedia('(pointer: coarse)').matches ? cel : pc}</div>`; })();
@@ -4354,7 +4455,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     const PVL = []; window.__mundo.PVL = PVL; const todosPavoes = () => peacocks.concat(PVL).filter(p => p.visible && p.parent);
     const NDC2 = new THREE.Vector2(), V3 = new THREE.Vector3(), V4 = new THREE.Vector3(), ALT = [.25, .55, .85, 1.1, 1.35, 1.58, 1.7];
     function mirar() { const es = window.__espalha || 0; if (es > 0) { const an = Math.random() * Math.PI * 2, rr = Math.tan(Math.sqrt(Math.random()) * es), th = Math.tan(camera.fov * Math.PI / 360); NDC2.set(NDC.x + Math.cos(an) * rr / (th * camera.aspect), NDC.y + Math.sin(an) * rr / th); } else NDC2.copy(NDC);
-      ray.setFromCamera(NDC2, camera); cabo.getWorldPosition(V1); ray.near = Math.max(0, camera.position.distanceTo(V1) - .6); ray.far = 160; if (alvosT <= 0) { listaAlvos(); alvosT = 3; }
+      ray.setFromCamera(NDC2, camera); cabo.getWorldPosition(V1); ray.near = Math.max(0, camera.position.distanceTo(V1) - .6); ray.far = window.__alcance || 160; if (alvosT <= 0) { listaAlvos(); alvosT = 3; }
       let h = null; for (const x of ray.intersectObjects(alvos, false)) if (visivel(x.object)) { h = x; break; }
       let pv = null, dist = h ? h.distance : 160; for (const p of todosPavoes()) { V1.set(p.position.x, p.position.y + .55, p.position.z); ray.ray.closestPointToPoint(V1, V2); const d = ray.ray.origin.distanceTo(V2); if (V2.distanceTo(V1) < .65 && d > ray.near && d < dist) { pv = p; dist = d; } }
       let ps = null, cab = false, pp = null; const lp = alvosPessoas(); if (h && lp.length) { const ls2 = new Set(lp); for (let o = h.object; o; o = o.parent) if (ls2.has(o)) { dist = 160; h = null; break; } }   /* bateu num objeto do próprio boneco (quepe, arma): vale como acerto na pessoa */
@@ -4408,12 +4509,13 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       return d; };
     // ---------------- DANO EM PESSOAS: soco, chute e tiro tiram vida dos personagens da ilha e dos outros jogadores online (só na ilha livre)
     // TABELA DE AJUSTE: quanto cada golpe tira (tiro na cabeça vale CABECA vezes mais; ALCANCE do soco/chute em metros)
-    const DANO = { soco: 12, chute: 18, pistola: 34, metralhadora: 24, CABECA: 2, ALCANCE: 1.35, DESMAIO: 15 };
+    const DANO = { soco: 12, chute: 18, pistola: 34, metralhadora: 24, espingarda: 14, sniper: 95, submetralhadora: 17, cassetete: 25, CABECA: 2, ALCANCE: 1.35, DESMAIO: 15 };
     window.__vidaAtual = () => VD.v;
     const FDOR = ['Ai! Tá maluco?', 'Para com isso!', 'Vou dar parte de você!', 'Ai, essa doeu!', 'Socorro!', 'Ficou doido?', 'Isso é indisciplina!', 'Vou chamar o Mestre da Ilha!'];
     const FDOA = ['Calma! Eu tenho missão para você!', 'Ei! Respeita quem dá as missões!', 'Assim não dá, hein!'];
     const VB = new THREE.Vector3(), FERIDOS = new Set(), BARRAS = new Map();
     const alvosPessoas = () => phase !== LIVRE ? [] : HUMANS.concat(window.__pessoas || []).filter(g => g !== cabo && g !== adm && g.parent && visivel(g) && !g.userData.desmaiado);
+    window.__alvosPessoas = alvosPessoas;
     // letreiro HEAD SHOT! no meio da tela
     const hsEl = document.createElement('div'); hsEl.id = 'headShot'; /* desenho à esquerda e HEAD SHOT! ao lado, bem grande e rápido */ hsEl.innerHTML = '<img alt="" src="data:image/png;base64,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"><span>HEAD SHOT!</span>'; document.body.appendChild(hsEl);
     { const st = document.createElement('style'); st.textContent = `#headShot{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.6);z-index:6;pointer-events:none;font:900 clamp(34px,min(8.6vw,16vh),170px)/1 var(--body);letter-spacing:.06em;color:#ffd21f;-webkit-text-stroke:4px #8a0d0d;text-shadow:0 0 22px rgba(255,60,30,.9),0 6px 0 #5a0808;opacity:0;font-style:italic;display:flex;flex-direction:row;align-items:center;gap:clamp(10px,2vw,28px);white-space:nowrap}#headShot img{height:clamp(60px,min(15vw,24vh),250px);width:auto;height:auto;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px rgba(255,60,30,.95))}
@@ -4428,7 +4530,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
         @media (max-width:700px){#killFeed{right:8px}#killFeed div{font-size:12px;padding:4px 8px}}`; document.head.appendChild(st);
       const esc = t => String(t || '').slice(0, 16).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       const meuNome = () => { const MPx = window.__mp && window.__mp.MP; return (MPx && MPx.perfil && MPx.perfil.n) || localStorage.getItem('pavoes_apelido') || localStorage.getItem('pavoes_nome') || 'Você'; };
-      const ICO = { 'tiro na cabeça': '<img alt="" src="' + hsEl.querySelector('img').src + '">', soco: '👊', chute: '🦶' };
+      const ICO = { 'tiro na cabeça': '<img alt="" src="' + hsEl.querySelector('img').src + '">', soco: '👊', chute: '🦶', cassetete: '🏏', granada: '💣' };
       window.__abate = (quem, caiu, tipo) => { const q = document.getElementById('questp'); if (q) { const r = q.getBoundingClientRect(); kf.style.top = Math.round(r.bottom + 6) + 'px'; }
         const eu = meuNome(), d = document.createElement('div'); d.innerHTML = `<span class="k${quem === eu ? ' eu' : ''}">${esc(quem)}</span>${ICO[tipo] || '🔫'}<span class="v${caiu === eu ? ' eu' : ''}">${esc(caiu)}</span>`;
         kf.appendChild(d); while (kf.children.length > 6) kf.firstChild.remove(); requestAnimationFrame(() => d.classList.add('on'));
@@ -4451,7 +4553,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       if (v.a === 'abate') { if (MPx) MPx.k = (MPx.k || 0) + 1; if (window.__rk) window.__rk.soma('j', 1); toast(`🎯 Você derrubou ${quem}!`); beep(880, .12, 'triangle', .08); return; }   /* aviso de quem eu derrubei */
       if (state !== 'play' || phase !== LIVRE) return; const cab = v.a === 'tiro na cabeça', d = cab ? 1e4 : Math.max(0, Math.min(80, +v.d || 0)), vivo = VD.v > 0 && !VD.caido; window.__dano(d, 'jogador'); if (cab && vivo) headShot();
       if (vivo && VD.v <= 0) { window.__abate(quem, window.__meuNome(), v.a); if (MPx) { MPx.uk = quem; MPx.ut2 = String(v.a || '').slice(0, 16); MPx.m = (MPx.m || 0) + 1; if (v.de && MPx.rede && MPx.rede.golpe) Promise.resolve(MPx.rede.golpe(String(v.de), { d: 0, n: MPx.perfil.n, a: 'abate', t: Date.now() })).catch(() => {}); } if (window.__rk) window.__rk.soma('jm', 1); toast(`${quem} te derrubou!`); return; }
-      toast(v.a === 'soco' ? `${quem} te deu um soco!` : v.a === 'chute' ? `${quem} te deu um chute!` : `${quem} te acertou um tiro!`); if ((v.a === 'soco' || v.a === 'chute') && window.__tombo) window.__tombo('golpe'); };
+      toast(v.a === 'soco' ? `${quem} te deu um soco!` : v.a === 'chute' ? `${quem} te deu um chute!` : v.a === 'cassetete' ? `${quem} te deu uma cassetetada!` : v.a === 'granada' ? `A granada de ${quem} te pegou!` : `${quem} te acertou um tiro!`); if ((v.a === 'soco' || v.a === 'chute' || v.a === 'cassetete') && window.__tombo) window.__tombo('golpe'); };
     function barra(g, v) { let e = BARRAS.get(g); if (!e) { e = document.createElement('div'); e.className = 'vidaNpc'; e.innerHTML = '<i></i>'; document.body.appendChild(e); BARRAS.set(g, e); }
       g.getWorldPosition(VB); VB.y += g.userData.desmaiado ? .6 : 2.42; VB.project(camera); const vis = VB.z < 1 && Math.abs(VB.x) < 1.1 && Math.abs(VB.y) < 1.1; e.style.display = vis ? '' : 'none';
       if (vis) { e.style.left = ((VB.x + 1) / 2 * innerWidth) + 'px'; e.style.top = ((1 - VB.y) / 2 * innerHeight) + 'px'; const i = e.firstChild; i.style.width = Math.max(0, v).toFixed(0) + '%'; i.style.background = v > 50 ? '#3fbf5f' : v > 25 ? '#f2b51c' : '#e5484d'; } e.dataset.ok = '1'; }
@@ -4465,7 +4567,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       for (const [g, e] of BARRAS) if (!e.dataset.ok) { e.remove(); BARRAS.delete(g); } });
     ATU.push((dt, P) => {
       // mira
-      const GG = window.__gestos && window.__gestos.G, armado = !!(GG && GG.arma) && state === 'play' && !document.body.classList.contains('tiro-fps') && ![8, 9].includes(phase);
+      const GG = window.__gestos && window.__gestos.G, armado = !!(GG && GG.arma) && state === 'play' && !document.body.classList.contains('tiro-fps') && ![8, 9].includes(phase) && !GG.zoomOn && !(window.__W && window.__W[GG.arma] && /golpe|apito/.test(window.__W[GG.arma].tipo));
       miraEl.style.display = armado ? 'block' : 'none'; if (armado && window.__espalhaAgora) miraEl.style.setProperty('--g', (4 + window.__espalhaAgora() / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2).toFixed(1) + 'px'); alvosT -= dt; if (armado && (miraT -= dt) <= 0) { miraT = .12; const m = mirar(); miraEl.classList.toggle('alvo', !!(m.pv || m.ps)); }
       if (riscoT > 0 && (riscoT -= dt) <= 0) risco.visible = false;
       // marca de tiro some sozinha depois de 1 minuto (apaga nos últimos 3 s)
@@ -4535,7 +4637,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       risco.geometry.attributes.position.setXYZ(0, boca.x, boca.y, boca.z); risco.geometry.attributes.position.setXYZ(1, alvo.x, alvo.y, alvo.z); risco.geometry.attributes.position.needsUpdate = true; risco.visible = true; riscoT = .06;
       const up = new THREE.Vector3(0, 1, 0); marca(alvo, up); fumaca(alvo, up, 'chao'); }
     ATU.push((dt, P) => { if ((flashGT -= dt) <= 0) { flashG.visible = false; luzG.intensity = 0; } else { flashG.visible = true; luzG.intensity = 4; }
-      const GG = window.__gestos && window.__gestos.G, armado = !!(GG && GG.arma) && state === 'play';
+      const GG = window.__gestos && window.__gestos.G, armado = !!(GG && GG.arma) && state === 'play' && !(window.__W && window.__W[GG.arma] && window.__W[GG.arma].tipo !== 'fogo');
       for (const q of guards) { q.aviso = (q.aviso || 0) - dt; const d = Math.hypot(P.x - q.x, P.z - q.z);
         if (armado && d < 20 && q.aviso <= 0 && !VD.caido) { q.aviso = 9; q.cool = 6; tiroGuarda(q); setTimeout(() => { if (state === 'play') tiroGuarda(q); }, 450); fg = (fg + 1) % FGUARDA.length; talk(q.o, FGUARDA[(fg * 3) % FGUARDA.length], 4.5); toast('Tiros de aviso do guarda!'); } } });
     // ================================================================ VÁRIOS JOGADORES · ETAPA 1 (Realtime Database do Firebase)
@@ -4605,7 +4707,9 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
         if (ramo === 'p') { let R = MP.R.get(id); if (R && R.g.userData.nome !== String(val.n || '').slice(0, 16)) { tiraOutro(id); R = null; } if (!R) R = criaOutro(id);
           if (val.f && val.f.t && val.f.t !== R.ft) { R.ft = val.f.t; if (Date.now() - val.f.t < 20000) talk(R.g, String(val.f.m || '').slice(0, 120), 6, 2.7); } }
         else if (ramo === 'q' && val) { let R = MP.R.get(id); if (!R) { if (!MP.T.p.has(id)) return; R = criaOutro(id); } if (val.l != null) R.g.userData.vidaR = +val.l; R.g.userData.k = Math.max(0, +val.k || 0); R.g.userData.m = Math.max(0, +val.m || 0);
-          { const u = R.g.userData, a = +val.a || 0; u.armaR = a === 1 || a === 2 ? a : 0; u.miraR = val.am ? 1 : 0; const tn = +val.tn || 0; if (R.tn0 != null && tn !== R.tn0) u.tiroR = 1; R.tn0 = tn; }   /* arma na mão, mirando e tiro dos outros */
+          { const u = R.g.userData, a = +val.a || 0; u.armaR = a >= 1 && a <= 9 ? a : 0; u.miraR = val.am ? 1 : 0; const tn = +val.tn || 0; if (R.tn0 != null && tn !== R.tn0) u.tiroR = 1; R.tn0 = tn;
+            const gn = +val.gn || 0; if (R.gn0 != null && gn !== R.gn0 && val.gs && window.__granadaOutro) window.__granadaOutro(String(val.gs)); R.gn0 = gn;   /* granada que o outro jogou */
+            const ap = +val.ap || 0; if (R.ap0 != null && ap !== R.ap0 && window.__apitoOutro) window.__apitoOutro(R.g); R.ap0 = ap; }   /* arma na mão, mirando e tiro dos outros */
           { const m = +val.m || 0, kn = +val.kn || 0, nome = R.g.userData.nome;   /* avisos de abate dos outros (a 1ª leitura só marca a base) */
             if (R.m0 != null && m > R.m0 && val.uk && window.__abate) window.__abate(String(val.uk), nome, String(val.ut2 || ''));
             if (R.kn0 != null && kn > R.kn0 && val.un && window.__abate) window.__abate(nome, String(val.un), String(val.ut || ''));
@@ -4623,12 +4727,12 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
         MP.ouvindoDesde = performance.now(); MP.rede.ouve(recebe); MP.rede.ouveGolpe(MP.id, v => { if (window.__levaGolpe) window.__levaGolpe(v); }); MP.filaT = Date.now(); MP.estado = 'fila'; Promise.resolve(MP.rede.entrarFila(MP.id)).catch(() => {}); setTimeout(avalia, 1600); }
       addEventListener('pagehide', () => { if (MP.rede && MP.estado !== 'off') MP.rede.sair(MP.id); });
       setInterval(() => { if (MP.estado === 'dentro' && (document.hidden || performance.now() - (MP.ultEnv || 0) > 2500)) Promise.resolve(MP.rede.pos(MP.id, Object.assign(posAtual(), { h: Date.now() % 1e7 }))).catch(() => {}); }, 3000);   /* parado ou com a aba escondida: o "h" muda a cada envio, senão o Firebase não avisa os outros e o jogador some */
-      window.__mpGolpe = (id, dano, tipo) => { if (MP.estado !== 'dentro' || !MP.rede) return false; Promise.resolve(MP.rede.golpe(id, { d: Math.round(dano), n: MP.perfil.n, a: tipo, de: MP.id, t: Date.now() })).catch(() => {}); return true; };
+      window.__mpGolpe = (id, dano, tipo) => { if (MP.estado !== 'dentro' || !MP.rede) return false; Promise.resolve(MP.rede.golpe(id, { d: Math.min(80, Math.round(dano)), n: MP.perfil.n, a: tipo, de: MP.id, t: Date.now() })).catch(() => {}); return true; };
       window.__mpFala = txt => { talk(cabo, txt, 6, 2.7); if (MP.estado === 'dentro') Promise.resolve(MP.rede.perfil(MP.id, { f: { m: String(txt).slice(0, 120), t: Date.now() } })).catch(() => {}); };
       window.__mpMapa = g => { for (const R of MP.R.values()) if (R.g.visible) { g.fillStyle = '#22c3ff'; g.strokeStyle = '#fff'; g.lineWidth = .8; g.beginPath(); g.arc(mx(R.g.position.x), mz(R.g.position.z), 2.6, 0, 7); g.fill(); g.stroke(); } };
       ATU.push((dt, P) => { if (MP.estado === 'fila' && (MP.avT = (MP.avT || 0) - dt) <= 0) { MP.avT = 1; avalia(); }
         // envio: 15×/s andando; 1×/s parado (para os outros saberem que continua ali)
-        if (MP.estado === 'dentro') { MP.envT -= dt; const q = posAtual(), anda = q.s > .25, chave = `${q.x},${q.z},${q.r},${q.s},${q.v},${q.l},${q.y},${q.k},${q.m},${q.kn},${q.a},${q.am},${q.tn}`;
+        if (MP.estado === 'dentro') { MP.envT -= dt; const q = posAtual(), anda = q.s > .25, chave = `${q.x},${q.z},${q.r},${q.s},${q.v},${q.l},${q.y},${q.k},${q.m},${q.kn},${q.a},${q.am},${q.tn},${q.gn},${q.ap}`;
           if (MP.envT <= 0 && (chave !== MP.ult || MP.envT <= -1 + 1 / HZ)) { if (chave !== MP.ult || MP.envT <= -1 + 1 / HZ) { MP.ult = chave; MP.envT = 1 / HZ; MP.ultEnv = performance.now(); Promise.resolve(MP.rede.pos(MP.id, Object.assign(q, { h: Date.now() % 1e7 }))).catch(() => {}); } } else if (MP.envT <= 0 && !anda && MP.envT > -1) { /* espera o 1 s */ } }
         // desenho dos outros: 130 ms no passado, entre duas amostras; só na ilha livre (nos dois lados); no máximo 20 mais perto
         const agora = performance.now(), rt = agora - ATRASO, lista = [];
