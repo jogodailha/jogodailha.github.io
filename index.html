@@ -4124,6 +4124,21 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
     canvas.addEventListener('mousedown', e => { if (e.button === 2 && G.arma) { G.apertando = true; atira(); } });
     addEventListener('mouseup', e => { if (e.button === 2) G.apertando = false; }); addEventListener('blur', () => { G.apertando = false; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());   /* botão direito atira, sem abrir o menu do navegador */
+    /* MOUSE PRESO NA ILHA (computador): o 1º clique na tela prende o mouse; aí mexer o mouse gira a câmera (sem apertar nada) e o botão esquerdo atira.
+       Esc solta o mouse; ele também se solta sozinho quando abre conversa, menu de missão, ranking etc. (aí é só clicar na tela de novo) */
+    { const MS = { sx: .0024, sy: .002 };   /* sensibilidade: giro para os lados e para cima/baixo */
+      const tela = () => !matchMedia('(pointer: coarse)').matches && pode() && phase !== 6 && !document.body.classList.contains('enl-alinha') && menu.style.display !== 'flex';   /* menu de gestos aberto: mouse solto para clicar */
+      const preso = () => document.pointerLockElement === canvas;
+      const dica = document.createElement('div'); dica.id = 'dicaMouse'; dica.textContent = '🖱️ Clique na tela para mirar com o mouse · Esc solta · G abre gestos e armas'; document.body.appendChild(dica);
+      { const s3 = document.createElement('style'); s3.textContent = '#dicaMouse{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:3;pointer-events:none;display:none;font:700 13px var(--body);color:#fff;background:rgba(13,34,71,.7);padding:5px 12px;border-radius:8px;white-space:nowrap}'; document.head.appendChild(s3); }
+      canvas.addEventListener('mousedown', e => { if (e.button !== 0) return;
+        if (!preso()) { if (tela()) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (_) {} } return; }
+        if (G.arma) { G.apertando = true; atira(); } });
+      addEventListener('mouseup', e => { if (e.button === 0) G.apertando = false; });
+      document.addEventListener('mousemove', e => { if (!preso()) return; yaw -= e.movementX * MS.sx; pitch = Math.min(1.15, Math.max(-1.5, pitch + e.movementY * MS.sy)); });
+      ATU.push(() => { const ok = tela(); if (preso() && !ok) document.exitPointerLock(); dica.style.display = ok && !preso() ? 'block' : 'none'; });
+      addEventListener('keydown', e => { if (e.code !== 'KeyG' || e.repeat || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (!pode() && menu.style.display !== 'flex') return; bG.onclick(); });   /* G abre o menu de gestos e armas (e solta o mouse) */
+      window.__mousePreso = preso; }
     /* põe a arma na mão do boneco h (o Cabo ou um jogador online): w = peso da pose, rf = recarga (0 a 1), sw = balanço ao girar */
     function posaArma(h, arma, A, w, mirando, recuo, rf, sw, tt) { DONO = h; try {
         if (arma === 'pistola') { const hb = OSSO('R_Hand'); if (!hb) return;
@@ -4190,7 +4205,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       const A = G.arma && ARMAS[G.arma];
       if (A && A.visible) { posaArma(cabo, G.arma, A, G.pesoArma, G.mira > 0, G.recuo, G.rec > 0 ? Math.sin(Math.PI * (1 - G.rec / G.recDur)) : 0, G.sw || 0, performance.now() / 1000); RT.boca.copy(PTS[G.arma].boca); A.localToWorld(RT.boca); }
       flash.visible = flashT > 0 && !!A; luz.intensity = flash.visible ? 3 : 0; if (flash.visible) { flash.position.copy(RT.boca); luz.position.copy(RT.boca); flash.scale.setScalar(G.arma === 'metralhadora' ? 1.4 : 1); }
-      btT.style.display = G.arma && ok ? 'block' : 'none'; { const tq = matchMedia('(pointer: coarse)').matches; btA.style.display = tq && ok ? 'block' : 'none'; if (!ok && window.__agBtn) { window.__agBtn = false; btA.classList.remove('on'); } } bG.style.display = ok || G.arma ? '' : 'none'; if (!ok && menu.style.display === 'flex') fechaMenu(); };
+      btT.style.display = G.arma && ok && matchMedia('(pointer: coarse)').matches ? 'block' : 'none'; { const tq = matchMedia('(pointer: coarse)').matches; btA.style.display = tq && ok ? 'block' : 'none'; if (!ok && window.__agBtn) { window.__agBtn = false; btA.classList.remove('on'); } } bG.style.display = ok || G.arma ? '' : 'none'; if (!ok && menu.style.display === 'flex') fechaMenu(); };
     // ---- personagens na mira levantam as mãos (pose aplicada logo antes dos bonecos receberem os braços)
     const medo = new Map();
     // frases de quem levanta as mãos: engraçadas quando a arma só aponta, de pânico logo depois de um tiro (sem repetir até esgotar a lista)
@@ -4268,7 +4283,7 @@ perigo(GX + .8, Y0 + 1.2, GZ + 3.6);
       .ctrlJ .tc{display:flex;gap:3px;flex-shrink:0;min-width:118px;justify-content:flex-end}
       .ctrlJ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:5px;background:linear-gradient(#fdfdfb,#d9d6cc);color:#14223e;font:800 12px var(--body);border:1px solid #9a968a;box-shadow:0 2px 0 #77736a}
       .ctrlJ .cel{font-size:14px;line-height:1.5}@media (max-width:560px){.ctrlJ .gr{grid-template-columns:1fr}.ctrlJ .tc{min-width:104px}}`; document.head.appendChild(st); }
-    const CTRL = (() => { const K = t => `<kbd>${t}</kbd>`, L = [[K('W') + K('A') + K('S') + K('D'), 'Andar'], [K('Shift'), 'Correr'], [K('Caps Lock'), 'Andar devagar'], [K('C'), 'Agachar'], [K('Espaço'), 'Pular'], [K('F') + K('🖱 dir.'), 'Atirar'], [K('R'), 'Recarregar'], [K('1') + K('…') + K('7'), 'Gestos e armas'], [K('🖱 arrastar'), 'Mexer a câmera'], [K('Tab'), 'Placar online']];
+    const CTRL = (() => { const K = t => `<kbd>${t}</kbd>`, L = [[K('W') + K('A') + K('S') + K('D'), 'Andar'], [K('Shift'), 'Correr'], [K('Caps Lock'), 'Andar devagar'], [K('C'), 'Agachar'], [K('Espaço'), 'Pular'], [K('🖱 esq.') + K('F'), 'Atirar'], [K('R'), 'Recarregar'], [K('G') + K('1') + K('…') + K('7'), 'Gestos e armas'], [K('🖱 clique'), 'Prende o mouse (Esc solta)'], [K('Tab'), 'Placar online']];
       const pc = `<div class="gr">${L.map(([t, n]) => `<div class="it"><span class="tc">${t}</span>${n}</div>`).join('')}</div>`;
       const cel = '<div class="cel">👈 <b>Lado esquerdo da tela:</b> arraste para andar (até o fim para correr).<br>👉 <b>Lado direito:</b> arraste para olhar. Os botões na tela atiram, agacham e abrem gestos, chat e mapa.</div>';
       return `<div class="ctrlJ"><h4>Controles do jogo</h4>${matchMedia('(pointer: coarse)').matches ? cel : pc}</div>`; })();
